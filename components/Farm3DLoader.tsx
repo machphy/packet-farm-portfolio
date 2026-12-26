@@ -19,7 +19,7 @@ function canRun3D() {
 }
 
 /** Loads the Three.js farm after the page is interactive; the SVG farm stays as the fallback. */
-export default function Farm3DLoader() {
+export default function Farm3DLoader({ mode = "drive" }: { mode?: "drive" | "showcase" }) {
   const [go, setGo] = useState(false);
   useEffect(() => {
     if (!canRun3D()) return;
@@ -30,6 +30,7 @@ export default function Farm3DLoader() {
   if (!go) return null;
   return (
     <Farm3D
+      mode={mode}
       onReady={() => {
         // give the first frame a moment, then fade the SVG farm out
         setTimeout(() => {

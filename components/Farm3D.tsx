@@ -1367,8 +1367,9 @@ function CameraRig({ drive }: { drive: React.MutableRefObject<Drive> }) {
 }
 
 /** Map page scroll to road distance: each page section sits at its station. */
-function useScrollDrive(drive: React.MutableRefObject<Drive>) {
+function useScrollDrive(drive: React.MutableRefObject<Drive>, enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     let anchors: [number, number][] = [];
     let heroEnd = 1;
     const compute = () => {
@@ -1426,7 +1427,7 @@ function useScrollDrive(drive: React.MutableRefObject<Drive>) {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", compute);
     };
-  }, [drive]);
+  }, [drive, enabled]);
 }
 
 /* ================================================================== */
@@ -1457,10 +1458,10 @@ function Scene({ theme, drive }: { theme: "day" | "night"; drive: React.MutableR
   );
 }
 
-export default function Farm3D({ onReady }: { onReady?: () => void }) {
+export default function Farm3D({ onReady, mode = "drive" }: { onReady?: () => void; mode?: "drive" | "showcase" }) {
   const theme = useTheme();
   const drive = useRef<Drive>({ blend: 0, z: ROAD_START, targetZ: ROAD_START, targetBlend: 0 });
-  useScrollDrive(drive);
+  useScrollDrive(drive, mode === "drive");
   const mobile = typeof window !== "undefined" && window.innerWidth < 768;
 
   return (

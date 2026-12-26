@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { featured, type Featured } from "@/lib/data";
+import { featured } from "@/lib/data";
+import Flow from "./Flow";
 import type { Repo } from "@/lib/github";
 import { useInView } from "./useInView";
 
@@ -9,41 +11,6 @@ const LANG_COLOR: Record<string, string> = {
   Python: "#3572A5", JavaScript: "#f1e05a", TypeScript: "#3178c6", HTML: "#e34c26", CSS: "#563d7c",
   Shell: "#89e051", Go: "#00ADD8", "DIGITAL Command Language": "#9a7b4f",
 };
-
-function Flow({ f, idx }: { f: Featured; idx: number }) {
-  const W = 640;
-  const n = f.flow.length;
-  const gap = (W - 80) / (n - 1);
-  const pts = f.flow.map((_, i) => 40 + i * gap);
-  const path = `M${pts[0]} 60 L${pts[n - 1]} 60`;
-  return (
-    <svg className="flow" viewBox={`0 0 ${W} 130`} role="img" aria-label={`${f.title} data flow: ${f.flow.map((x) => x.label).join(" → ")}`}>
-      <path d={path} className="flow-line" />
-      <path d={path} className="flow-dash" />
-      {[0, 1, 2].map((k) => (
-        <circle key={k} r="6" className={`flow-pkt fp-${(idx + k) % 3}`}>
-          <animateMotion dur="3.6s" begin={`${k * 1.2}s`} repeatCount="indefinite" path={path} />
-        </circle>
-      ))}
-      {f.flow.map((node, i) => (
-        <g key={node.id} transform={`translate(${pts[i]} 60)`} className="flow-node" style={{ animationDelay: `${i * 0.72}s` }}>
-          <circle r="24" />
-          <text y="7" textAnchor="middle" className="flow-icon">
-            {node.icon}
-          </text>
-          <text y="46" textAnchor="middle" className="flow-label">
-            {node.label}
-          </text>
-          {node.sub && (
-            <text y="62" textAnchor="middle" className="flow-sub">
-              {node.sub}
-            </text>
-          )}
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 export default function Harvest({ repos }: { repos: Repo[] }) {
   const { ref, inView } = useInView<HTMLElement>(0.08);
@@ -101,9 +68,9 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
                     <span key={s}>{s}</span>
                   ))}
                 </div>
-                <a href={`https://github.com/machphy/${f.repo}`} target="_blank" rel="noopener noreferrer" className="btn-game ghost">
-                  View code →
-                </a>
+                <Link href={`/projects/${f.repo}`} className="btn-game">
+                  📖 Read case study →
+                </Link>
               </div>
             </article>
           );
@@ -133,11 +100,9 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
 
       <div className="bales">
         {visible.map((r, i) => (
-          <a
+          <Link
             key={r.name}
-            href={r.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={`/projects/${r.name}`}
             className="bale"
             style={{ animationDelay: `${Math.min(i, 18) * 0.05}s` }}
           >
@@ -152,9 +117,9 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
                   <i style={{ background: LANG_COLOR[r.language] ?? "#999" }} /> {r.language}
                 </span>
               )}
-              <span>{new Date(r.updated).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
+              <span>case study →</span>
             </div>
-          </a>
+          </Link>
         ))}
       </div>
       {list.length > 18 && (

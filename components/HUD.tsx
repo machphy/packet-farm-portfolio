@@ -11,7 +11,7 @@ const NAV = [
   { href: "#mailbox", label: "Mailbox", icon: "✉️" },
 ];
 
-export default function HUD({ repoCount, stars }: { repoCount: number; stars: number }) {
+export default function HUD({ repoCount, stars, base = "" }: { repoCount: number; stars: number; base?: string }) {
   const [theme, setTheme] = useState<"day" | "night">("day");
   const [clock, setClock] = useState("--:--");
   const [open, setOpen] = useState(false);
@@ -40,7 +40,7 @@ export default function HUD({ repoCount, stars }: { repoCount: number; stars: nu
 
   return (
     <header className="hud">
-      <a href="#top" className="hud-player" aria-label="Back to top">
+      <a href={`${base}#top`} className="hud-player" aria-label="Back to top">
         <span className="hud-avatar">RS</span>
         <span className="hud-id">
           <b>machphy</b>
@@ -62,7 +62,7 @@ export default function HUD({ repoCount, stars }: { repoCount: number; stars: nu
 
       <nav className={`hud-nav ${open ? "open" : ""}`} aria-label="Sections">
         {NAV.map((n) => (
-          <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
+          <a key={n.href} href={`${base}${n.href}`} onClick={() => setOpen(false)}>
             <span aria-hidden>{n.icon}</span> {n.label}
           </a>
         ))}
