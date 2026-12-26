@@ -2601,7 +2601,7 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
       {/* picket fence along the front with a gate gap at the path */}
       {Array.from({ length: 40 }, (_, i) => {
         const x = -12 + i * 0.6;
-        if (Math.abs(x - 1.6) < 1.3 || Math.abs(x + 4.2) < 3.8) return null;
+        if (Math.abs(x - 1.6) < 1.3 || Math.abs(x + 4.2) < 3.8 || Math.abs(x - 7) < 2.8) return null;
         return (
           <mesh key={i} position={[x, 0.55, 14.6]} castShadow>
             <boxGeometry args={[0.14, 1.1, 0.08]} />
@@ -2614,7 +2614,7 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
         <meshStandardMaterial color="#f5f1e8" />
       </mesh>
       {/* street lamp */}
-      <group position={[4.2, 0, 13.6]}>
+      <group position={[3.4, 0, 13.6]}>
         <mesh position={[0, 1.8, 0]}>
           <cylinderGeometry args={[0.06, 0.09, 3.6, 8]} />
           <meshStandardMaterial color="#1f2937" metalness={0.6} roughness={0.4} />
@@ -2635,7 +2635,167 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
           <Motorcycle kind="himalayan" world={world} />
         </group>
       </group>
+      {/* SUV parked on its own pad, nose angled toward the road */}
+      <mesh rotation-x={-Math.PI / 2} position={[7, 0.06, 12.4]} receiveShadow>
+        <planeGeometry args={[6, 9]} />
+        <meshStandardMaterial color="#9ca3af" roughness={0.9} />
+      </mesh>
+      <group position={[7, 0.06, 11.2]} rotation-y={-2.0}>
+        <SUV world={world} />
+      </group>
       <Label text="🏡 RAJEEV'S HOME · thanks for the ride!" href="#mailbox" position={[1.4, 11.6, -0.6]} />
+    </group>
+  );
+}
+
+/** A boxy, muscular 7-seater SUV in deep teal-blue (front points to +x). */
+function SUV({ world }: { world: React.MutableRefObject<World> }) {
+  const lamps = useRef<THREE.MeshStandardMaterial>(null);
+  const m = useMemo(
+    () => ({
+      paint: new THREE.MeshStandardMaterial({ color: "#1d3a4c", metalness: 0.75, roughness: 0.22 }),
+      glass: new THREE.MeshStandardMaterial({ color: "#0c1418", metalness: 0.6, roughness: 0.06 }),
+      black: new THREE.MeshStandardMaterial({ color: "#121416", roughness: 0.75 }),
+      chrome: new THREE.MeshStandardMaterial({ color: "#dfe3e8", metalness: 0.95, roughness: 0.15 }),
+      silver: new THREE.MeshStandardMaterial({ color: "#a9afb6", metalness: 0.8, roughness: 0.3 }),
+      tyre: new THREE.MeshStandardMaterial({ color: "#151515", roughness: 0.95 }),
+      rim: new THREE.MeshStandardMaterial({ color: "#5b6066", metalness: 0.85, roughness: 0.3 }),
+      red: new THREE.MeshStandardMaterial({ color: "#b91c1c", emissive: "#ef4444", emissiveIntensity: 0.6 }),
+    }),
+    [],
+  );
+  useFrame(() => {
+    if (lamps.current) lamps.current.emissiveIntensity = 0.6 + world.current.night * 3;
+  });
+  const L = 4.6;
+  const W = 1.9;
+  const wheel = (x: number, z: number) => (
+    <group position={[x, 0.42, z]} rotation-x={Math.PI / 2}>
+      <mesh material={m.tyre} castShadow>
+        <cylinderGeometry args={[0.42, 0.42, 0.3, 28]} />
+      </mesh>
+      <mesh material={m.rim} position={[0, z > 0 ? 0.152 : -0.152, 0]}>
+        <cylinderGeometry args={[0.28, 0.28, 0.02, 24]} />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <mesh key={i} material={m.black} position={[0, z > 0 ? 0.165 : -0.165, 0]} rotation-y={(i / 5) * Math.PI * 2}>
+          <boxGeometry args={[0.07, 0.01, 0.5]} />
+        </mesh>
+      ))}
+    </group>
+  );
+  return (
+    <group>
+      {/* wheels + black arch cladding */}
+      {[1.45, -1.4].flatMap((x) => [W / 2 - 0.1, -W / 2 + 0.1].map((z) => <group key={`${x}${z}`}>{wheel(x, z)}</group>))}
+      {[1.45, -1.4].flatMap((x) =>
+        [1, -1].map((s) => (
+          <mesh key={`a${x}${s}`} position={[x, 0.78, s * (W / 2 + 0.02)]} material={m.black}>
+            <boxGeometry args={[1.05, 0.22, 0.06]} />
+          </mesh>
+        )),
+      )}
+      {/* lower body */}
+      <mesh position={[0, 0.98, 0]} material={m.paint} castShadow receiveShadow>
+        <boxGeometry args={[L, 0.72, W]} />
+      </mesh>
+      {/* bonnet with a slight power bulge */}
+      <mesh position={[1.62, 1.37, 0]} rotation-z={-0.05} material={m.paint} castShadow>
+        <boxGeometry args={[1.35, 0.1, W - 0.05]} />
+      </mesh>
+      {/* cabin */}
+      <mesh position={[-0.5, 1.68, 0]} material={m.paint} castShadow>
+        <boxGeometry args={[2.95, 0.58, W - 0.12]} />
+      </mesh>
+      {/* glasshouse: side windows, windscreen, rear glass */}
+      {[1, -1].map((s) => (
+        <mesh key={s} position={[-0.45, 1.7, s * (W / 2 - 0.055)]} material={m.glass}>
+          <boxGeometry args={[2.6, 0.42, 0.02]} />
+        </mesh>
+      ))}
+      {[0.15, -0.95].flatMap((x) =>
+        [1, -1].map((s) => (
+          <mesh key={`p${x}${s}`} position={[x, 1.7, s * (W / 2 - 0.045)]} material={m.paint}>
+            <boxGeometry args={[0.09, 0.44, 0.03]} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[1.08, 1.66, 0]} rotation-z={0.62} material={m.glass}>
+        <boxGeometry args={[0.03, 0.72, W - 0.2]} />
+      </mesh>
+      <mesh position={[-1.99, 1.68, 0]} rotation-z={-0.12} material={m.glass}>
+        <boxGeometry args={[0.03, 0.42, W - 0.35]} />
+      </mesh>
+      {/* roof rails */}
+      {[1, -1].map((s) => (
+        <mesh key={s} position={[-0.5, 2.02, s * 0.75]} material={m.silver}>
+          <boxGeometry args={[2.7, 0.05, 0.06]} />
+        </mesh>
+      ))}
+      {/* grille: black backing + seven vertical chrome slats */}
+      <mesh position={[L / 2 + 0.01, 1.08, 0]} material={m.black}>
+        <boxGeometry args={[0.04, 0.38, 0.95]} />
+      </mesh>
+      {[-3, -2, -1, 0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[L / 2 + 0.04, 1.08, i * 0.13]} material={m.chrome}>
+          <boxGeometry args={[0.03, 0.36, 0.035]} />
+        </mesh>
+      ))}
+      <mesh position={[L / 2 + 0.04, 1.28, 0]} material={m.chrome}>
+        <boxGeometry args={[0.03, 0.03, 0.98]} />
+      </mesh>
+      {/* twin-pod LED headlamps + DRL strip */}
+      {[1, -1].map((s) => (
+        <group key={s}>
+          <mesh position={[L / 2 + 0.01, 1.12, s * 0.7]} material={m.black}>
+            <boxGeometry args={[0.04, 0.2, 0.38]} />
+          </mesh>
+          {[0.6, 0.78].map((zz) => (
+            <mesh key={zz} position={[L / 2 + 0.035, 1.12, s * zz]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.055, 0.055, 0.02, 16]} />
+              <meshStandardMaterial ref={s === 1 && zz === 0.6 ? lamps : undefined} color="#f8fbff" emissive="#eaf4ff" emissiveIntensity={0.6} toneMapped={false} />
+            </mesh>
+          ))}
+          {/* C-shaped fog lamp surround */}
+          <mesh position={[L / 2 + 0.02, 0.78, s * 0.68]} material={m.chrome}>
+            <boxGeometry args={[0.03, 0.12, 0.25]} />
+          </mesh>
+          {/* mirrors + handles */}
+          <mesh position={[0.95, 1.52, s * (W / 2 + 0.12)]} material={m.paint}>
+            <boxGeometry args={[0.18, 0.13, 0.2]} />
+          </mesh>
+          {[0.35, -0.75].map((x) => (
+            <mesh key={x} position={[x, 1.25, s * (W / 2 + 0.01)]} material={m.chrome}>
+              <boxGeometry args={[0.18, 0.03, 0.02]} />
+            </mesh>
+          ))}
+          {/* side step + chrome strip */}
+          <mesh position={[0, 0.45, s * (W / 2 - 0.02)]} material={m.silver}>
+            <boxGeometry args={[1.9, 0.05, 0.18]} />
+          </mesh>
+          {/* tail lamps */}
+          <mesh position={[-L / 2 - 0.01, 1.2, s * 0.78]} material={m.red}>
+            <boxGeometry args={[0.03, 0.4, 0.14]} />
+          </mesh>
+        </group>
+      ))}
+      {/* front bumper with silver skid plate, number plate */}
+      <mesh position={[L / 2 - 0.02, 0.62, 0]} material={m.black}>
+        <boxGeometry args={[0.12, 0.2, W]} />
+      </mesh>
+      <mesh position={[L / 2 + 0.03, 0.52, 0]} material={m.silver}>
+        <boxGeometry args={[0.06, 0.08, 1.2]} />
+      </mesh>
+      <mesh position={[L / 2 + 0.045, 0.86, 0]}>
+        <boxGeometry args={[0.02, 0.12, 0.5]} />
+        <meshStandardMaterial color="#f3f4f6" />
+      </mesh>
+      <mesh position={[-L / 2 - 0.01, 0.62, 0]} material={m.black}>
+        <boxGeometry args={[0.1, 0.22, W]} />
+      </mesh>
+      <Html position={[0, 2.7, 0]} center distanceFactor={9} zIndexRange={[10, 0]} className="tag3d">
+        🚙 SCORPIO-N
+      </Html>
     </group>
   );
 }
