@@ -756,3 +756,18 @@ html[data-theme="night"] .packet-face.back { background: linear-gradient(color-m
 @media (max-width: 1100px) { .packets { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 720px) { .packets { grid-template-columns: 1fr 1fr; } .packet { height: 400px; } .ability { grid-template-columns: 30px 1fr; } .ability small { grid-column: 2; } }
 @media (max-width: 480px) { .packets { grid-template-columns: 1fr; } .packet { height: 340px; } }
+
+/* ============ 3D farm (Three.js) ============ */
+.farm3d { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.2s ease; }
+.scene.three-on .farm3d { opacity: 1; }
+.scene .world { transition: opacity 1.2s ease; }
+.scene.three-on .world, .scene.three-on .sky { opacity: 0 !important; pointer-events: none; }
+.scene .dialog, .scene .scroll-hint { z-index: 3; }
+.label3d {
+  display: inline-block; white-space: nowrap; text-decoration: none; font: 700 12px var(--font-mono); letter-spacing: 0.04em;
+  color: #fff; background: rgba(15, 15, 15, 0.78); border: 1.5px solid var(--accent); border-radius: 6px; padding: 4px 9px;
+  animation: bob 3s ease-in-out infinite; transition: background 0.2s;
+}
+.label3d:hover { background: var(--accent); color: #2b1d0e; }
+.tag3d { white-space: nowrap; font: 700 10px var(--font-mono); color: #fff; background: rgba(21, 128, 61, 0.85); padding: 3px 7px; border-radius: 5px; }
+.drop3d { white-space: nowrap; font: 700 12px var(--font-mono); color: #ef4444; text-shadow: 0 0 4px #fff, 0 0 8px #fff; animation: blink 1.2s steps(2) infinite; }
