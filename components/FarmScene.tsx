@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Farm3DLoader from "./Farm3DLoader";
 
 // Deterministic pseudo-random so server and client render the same stars.
 function seeded(n: number) {
@@ -64,7 +63,6 @@ export default function FarmScene() {
       <div className="sky sky-day" />
       <div className="sky sky-dawn" />
       <div className="sky sky-night" />
-      <Farm3DLoader />
 
       <svg className="world" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A farm where tractors carry network packets">
         <defs>

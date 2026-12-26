@@ -2,6 +2,7 @@ import { getRepos } from "@/lib/github";
 import HUD from "@/components/HUD";
 import FarmScene from "@/components/FarmScene";
 import SecurityGate from "@/components/SecurityGate";
+import Farm3DLoader from "@/components/Farm3DLoader";
 import FarmLife from "@/components/FarmLife";
 import Farmhouse from "@/components/Farmhouse";
 import Seasons from "@/components/Seasons";
@@ -19,6 +20,15 @@ export default async function Home() {
   return (
     <>
       <SecurityGate />
+      <Farm3DLoader />
+      <div id="drive-hud" className="drive-hud" data-show="0" aria-hidden>
+        <span className="dh-icon">🚜</span>
+        <span className="dh-text">
+          <b>Next stop</b>
+          <small>odometer 0.00 km</small>
+        </span>
+        <i>0 m</i>
+      </div>
       <HUD repoCount={repos.length} stars={stars} />
       <main>
         <FarmScene />

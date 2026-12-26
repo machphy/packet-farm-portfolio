@@ -32,7 +32,10 @@ export default function Farm3DLoader() {
     <Farm3D
       onReady={() => {
         // give the first frame a moment, then fade the SVG farm out
-        setTimeout(() => document.querySelector(".scene")?.classList.add("three-on"), 250);
+        setTimeout(() => {
+          document.querySelector(".scene")?.classList.add("three-on");
+          document.documentElement.classList.add("three-world");
+        }, 250);
       }}
     />
   );
