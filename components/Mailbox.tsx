@@ -5,6 +5,22 @@ import { profile } from "@/lib/data";
 
 type Status = "idle" | "sending" | "sent" | "error" | "fallback";
 
+const TOPICS = [
+  { id: "job", label: "💼 Job / role" },
+  { id: "collab", label: "🤝 Collaboration" },
+  { id: "security", label: "🛡️ Security question" },
+  { id: "hi", label: "👋 Just saying hi" },
+] as const;
+const STEPS = [
+  { icon: "📦", text: "Parcel packed" },
+  { icon: "🧱", text: "Firewall check · allow 443" },
+  { icon: "🚲", text: "Courier on the road" },
+  { icon: "💬", text: "Delivered to Google Chat" },
+];
+const DRAFT_KEY = "pf-mail-draft";
+type Draft = { name: string; email: string; company: string; topic: string; message: string };
+const EMPTY: Draft = { name: "", email: "", company: "", topic: "job", message: "" };
+
 // Pedalling: knee/foot positions over one crank turn (crank at 26,-18).
 const LEG_A = "M18 -54 L36 -40 L34 -18;M18 -54 L32 -32 L26 -10;M18 -54 L26 -38 L18 -18;M18 -54 L34 -46 L26 -26;M18 -54 L36 -40 L34 -18";
 const LEG_B = "M18 -54 L26 -38 L18 -18;M18 -54 L34 -46 L26 -26;M18 -54 L36 -40 L34 -18;M18 -54 L32 -32 L26 -10;M18 -54 L26 -38 L18 -18";
@@ -61,8 +77,44 @@ function Cyclist({ name, riding }: { name: string; riding: boolean }) {
 export default function Mailbox() {
   const [status, setStatus] = useState<Status>("idle");
   const [err, setErr] = useState("");
-  const [name, setName] = useState("");
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [step, setStep] = useState(-1);
+  const [tracking, setTracking] = useState("");
+  const [copied, setCopied] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const name = draft.name;
+
+  // restore an unsent draft
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (saved && typeof saved === "object") setDraft({ ...EMPTY, ...saved });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (draft.name || draft.message) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } catch {
+        /* ignore */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [draft]);
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft((d) => ({ ...d, [k]: e.target.value }));
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  }
 
   const riding = status === "sending";
 
@@ -76,9 +128,12 @@ export default function Mailbox() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const payload = Object.fromEntries(new FormData(form).entries());
+    const payload: Record<string, string> = { ...(Object.fromEntries(new FormData(form).entries()) as Record<string, string>), topic: draft.topic };
     setStatus("sending");
     setErr("");
+    setTracking(`PKT-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${new Date().getHours()}${new Date().getMinutes()}`);
+    setStep(0);
+    const timers = [700, 1600, 2500].map((ms, i) => setTimeout(() => setStep(i + 1), ms));
     const started = Date.now();
 
     try {
@@ -90,13 +145,17 @@ export default function Mailbox() {
       // let the courier finish the ride
       await new Promise((r) => setTimeout(r, Math.max(0, 3300 - (Date.now() - started))));
       if (res.ok) {
+        setStep(4);
         setStatus("sent");
         form.reset();
-        setName("");
+        setDraft(EMPTY);
+        localStorage.removeItem(DRAFT_KEY);
       } else if (res.status === 503) {
+        setStep(4);
         setStatus("fallback");
-        const subject = encodeURIComponent(`Portfolio message from ${payload.name}`);
-        const body = encodeURIComponent(`${payload.message}\n\n— ${payload.name} (${payload.email})`);
+        const topic = TOPICS.find((t) => t.id === draft.topic)?.label.replace(/^\S+\s/, "") ?? "Message";
+        const subject = encodeURIComponent(`[${topic}] Portfolio message from ${payload.name}`);
+        const body = encodeURIComponent(`${payload.message}\n\n— ${payload.name}${payload.company ? `, ${payload.company}` : ""} (${payload.email})`);
         window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
       } else {
         const j = await res.json().catch(() => ({}));
@@ -108,10 +167,14 @@ export default function Mailbox() {
               : "The courier got stopped on the road. Try again, or email me directly.",
         );
         setStatus("error");
+        setStep(1);
       }
     } catch {
       setErr("Network error. The road is closed, so check your connection.");
       setStatus("error");
+      setStep(1);
+    } finally {
+      timers.forEach(clearTimeout);
     }
   }
 
@@ -196,37 +259,119 @@ export default function Mailbox() {
           )}
         </svg>
 
-        <form className="mail-form" onSubmit={onSubmit}>
-          <div className="mail-row">
+        <form
+          ref={formRef}
+          className="mail-form"
+          onSubmit={onSubmit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) formRef.current?.requestSubmit();
+          }}
+        >
+          <fieldset className="topic-row">
+            <legend>What&apos;s it about?</legend>
+            {TOPICS.map((t) => (
+              <button
+                type="button"
+                key={t.id}
+                className={`chip ${draft.topic === t.id ? "on" : ""}`}
+                aria-pressed={draft.topic === t.id}
+                onClick={() => setDraft((d) => ({ ...d, topic: t.id }))}
+              >
+                {t.label}
+              </button>
+            ))}
+          </fieldset>
+          <div className="mail-row three">
             <label>
               Name
-              <input name="name" required maxLength={80} placeholder="Ada Lovelace" autoComplete="name" onChange={(e) => setName(e.target.value)} />
+              <input name="name" required maxLength={80} placeholder="Ada Lovelace" autoComplete="name" value={draft.name} onChange={set("name")} />
             </label>
             <label>
               Email
-              <input name="email" type="email" required maxLength={120} placeholder="you@company.com" autoComplete="email" />
+              <input name="email" type="email" required maxLength={120} placeholder="you@company.com" autoComplete="email" value={draft.email} onChange={set("email")} />
+            </label>
+            <label>
+              Company <span className="opt">(optional)</span>
+              <input name="company" maxLength={80} placeholder="Acme Security" autoComplete="organization" value={draft.company} onChange={set("company")} />
             </label>
           </div>
           <label>
-            Message
-            <textarea name="message" required maxLength={2000} rows={4} placeholder="Hi Rajeev, we have a SOC role / collab / question…" />
+            <span className="msg-head">
+              Message
+              <span className={`count ${draft.message.length > 1900 ? "warn" : ""}`}>{draft.message.length}/2000</span>
+            </span>
+            <textarea
+              name="message"
+              required
+              minLength={10}
+              maxLength={2000}
+              rows={5}
+              placeholder={
+                draft.topic === "job"
+                  ? "Hi Rajeev, we're hiring for a SOC / security role…"
+                  : draft.topic === "collab"
+                    ? "Hi Rajeev, I'd like to build something together…"
+                    : draft.topic === "security"
+                      ? "Hi Rajeev, quick question about detection / SIEM / …"
+                      : "Hi Rajeev, loved the tractor ride…"
+              }
+              value={draft.message}
+              onChange={set("message")}
+            />
           </label>
           <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden />
+
+          <div className="parcel-label" aria-live="polite">
+            <span>📦</span>
+            <span>
+              <small>PARCEL LABEL</small>
+              <b>
+                From {draft.name || "you"}
+                {draft.company ? ` · ${draft.company}` : ""}
+              </b>
+              <i>{TOPICS.find((t) => t.id === draft.topic)?.label} → Rajeev&apos;s Google Chat</i>
+            </span>
+            {(draft.name || draft.message) && status === "idle" && <em>draft saved</em>}
+          </div>
+
           <div className="mail-actions">
             <button className="btn-game big" disabled={status === "sending"}>
               {status === "sending" ? "🚲 Courier on the way…" : "🚲 Send with the courier"}
             </button>
-            <a className="mono dim small" href={`mailto:${profile.email}`}>
-              or email {profile.email}
-            </a>
+            <span className="mono dim small kbd-hint">Ctrl/⌘ + Enter</span>
           </div>
-          {status === "sent" && <p className="ok-msg">✓ Delivered! Your message is in Rajeev&apos;s Google Chat. Thanks 🌾</p>}
+
+          {step >= 0 && (
+            <ol className={`tracking ${status}`} aria-live="polite">
+              <li className="trk-id mono">tracking #{tracking}</li>
+              {STEPS.map((st, i) => (
+                <li key={st.text} className={step > i ? "done" : step === i ? (status === "error" ? "fail" : "now") : ""}>
+                  <span>{st.icon}</span>
+                  {i === 3 && status === "fallback" ? "Handed to your email app" : st.text}
+                </li>
+              ))}
+            </ol>
+          )}
+          {status === "sent" && <p className="ok-msg">✓ Delivered! Your message is in Rajeev&apos;s Google Chat. I usually reply within a day 🌾</p>}
           {status === "fallback" && (
             <p className="ok-msg">
               📬 Delivered to the gate. Opening your email app to finish sending, or write to <a href={`mailto:${profile.email}`}>{profile.email}</a>
             </p>
           )}
           {status === "error" && <p className="err-msg">✗ {err}</p>}
+
+          <div className="quick-contact">
+            <span className="mono dim small">or reach me directly:</span>
+            <button type="button" className="btn-game ghost" onClick={copyEmail}>
+              {copied ? "✓ Copied!" : "📋 Copy email"}
+            </button>
+            <a className="btn-game ghost" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">
+              in LinkedIn
+            </a>
+            <a className="btn-game ghost" href="/Rajeev_Sharma_Resume.pdf" target="_blank" rel="noopener">
+              📄 Resume
+            </a>
+          </div>
         </form>
       </div>
     </section>

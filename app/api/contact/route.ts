@@ -40,14 +40,19 @@ export async function POST(req: Request) {
   const name = clean(body.name, 80);
   const email = clean(body.email, 120);
   const message = clean(body.message, 2000);
+  const company = clean(body.company, 80);
+  const topics: Record<string, string> = { job: "💼 Job / role", collab: "🤝 Collaboration", security: "🛡️ Security question", hi: "👋 Just saying hi" };
+  const topic = topics[clean(body.topic, 20)] ?? "✉️ Message";
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
   }
 
   const text =
     `🌾 *New message from your Packet Farm portfolio*\n` +
-    `*From:* ${name} <${email}>\n` +
-    `*IP:* ${ip}\n\n${message}`;
+    `*Topic:* ${topic}\n` +
+    `*From:* ${name}${company ? ` (${company})` : ""} <${email}>\n` +
+    `*IP:* ${ip}\n\n${message}\n\n` +
+    `↩️ Reply: mailto:${encodeURIComponent(email)}`;
 
   const r = await fetch(webhook, {
     method: "POST",

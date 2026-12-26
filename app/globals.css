@@ -952,3 +952,37 @@ html.three-world .season-grid .card h3 { font-size: 18px; }
 html.three-world .season-grid .card li { font-size: 14px; line-height: 1.5; }
 html.three-world .season-grid .card li + li { margin-top: 6px; }
 .hud-nav a.hud-resume { background: linear-gradient(#fbbf24, #f59e0b); color: #3b2306; border-radius: 10px; font-weight: 700; box-shadow: 0 3px 0 #7c4a12; }
+
+/* ============ Mailbox upgrades ============ */
+.topic-row { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.topic-row legend { font: 10px var(--font-pixel); color: var(--accent); margin-bottom: 8px; padding: 0; width: 100%; }
+.mail-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.opt { font-weight: 400; color: var(--dim); font-size: 11px; }
+.msg-head { display: flex; justify-content: space-between; align-items: baseline; }
+.count { font: 11px var(--font-mono); color: var(--dim); }
+.count.warn { color: var(--danger); }
+.mail-form input:user-invalid, .mail-form textarea:user-invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15); }
+.mail-form input:focus, .mail-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); }
+.parcel-label {
+  display: flex; gap: 12px; align-items: center; margin: 4px 0 14px; padding: 10px 14px; border-radius: 12px;
+  border: 2px dashed var(--wood); background: repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.06) 0 10px, transparent 10px 20px);
+}
+.parcel-label > span:first-child { font-size: 28px; }
+.parcel-label > span:nth-child(2) { display: grid; gap: 1px; min-width: 0; }
+.parcel-label small { font: 9px var(--font-pixel); color: var(--accent); }
+.parcel-label b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parcel-label i { font: 11px var(--font-mono); font-style: normal; color: var(--dim); }
+.parcel-label em { margin-left: auto; font: 10px var(--font-mono); font-style: normal; color: var(--accent2); white-space: nowrap; }
+.kbd-hint { margin-left: auto; }
+.tracking { list-style: none; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--line); display: grid; gap: 6px; }
+.tracking li { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--dim); opacity: 0.55; transition: opacity 0.4s, color 0.4s; }
+.tracking li span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--card); border: 2px solid var(--wood); font-size: 13px; }
+.tracking li.done { opacity: 1; color: var(--ink); }
+.tracking li.done span { background: #22c55e; border-color: #15803d; }
+.tracking li.now { opacity: 1; color: var(--ink); font-weight: 600; }
+.tracking li.now span { animation: rumble 0.4s ease-in-out infinite alternate; border-color: var(--accent); }
+.tracking li.fail { opacity: 1; color: var(--danger); font-weight: 600; }
+.tracking li.fail span { background: #fecaca; border-color: var(--danger); }
+.tracking .trk-id { opacity: 1; font-size: 11px; color: var(--accent2); }
+.quick-contact { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--line); }
+@media (max-width: 720px) { .mail-row.three { grid-template-columns: 1fr; } .kbd-hint { display: none; } }

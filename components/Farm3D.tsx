@@ -2476,8 +2476,8 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
         <planeGeometry args={[2.2, 11]} />
         <meshStandardMaterial color="#d6d3cc" roughness={0.9} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[-5.5, 0.06, 13]} receiveShadow>
-        <planeGeometry args={[5, 16]} />
+      <mesh rotation-x={-Math.PI / 2} position={[-4.2, 0.06, 13.5]} receiveShadow>
+        <planeGeometry args={[7.5, 15]} />
         <meshStandardMaterial color="#9ca3af" roughness={0.9} />
       </mesh>
       {/* foundation */}
@@ -2601,7 +2601,7 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
       {/* picket fence along the front with a gate gap at the path */}
       {Array.from({ length: 40 }, (_, i) => {
         const x = -12 + i * 0.6;
-        if (Math.abs(x - 1.6) < 1.3 || Math.abs(x + 5.5) < 2.6) return null;
+        if (Math.abs(x - 1.6) < 1.3 || Math.abs(x + 4.2) < 3.8) return null;
         return (
           <mesh key={i} position={[x, 0.55, 14.6]} castShadow>
             <boxGeometry args={[0.14, 1.1, 0.08]} />
@@ -2625,164 +2625,330 @@ function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
         </mesh>
       </group>
       {/* bikes on the driveway */}
-      <group position={[-6.9, 0.06, 17.4]} rotation-y={-0.75} scale={1.3}>
-        <Motorcycle kind="hunter" world={world} />
+      <group position={[-4.6, 0.06, 16.6]} rotation-y={-0.85} scale={1.3}>
+        <group rotation-x={-0.07}>
+          <Motorcycle kind="hunter" world={world} />
+        </group>
       </group>
-      <group position={[-3.9, 0.06, 18.6]} rotation-y={-0.55} scale={1.3}>
-        <Motorcycle kind="himalayan" world={world} />
+      <group position={[-1.7, 0.06, 17.8]} rotation-y={-0.6} scale={1.3}>
+        <group rotation-x={-0.07}>
+          <Motorcycle kind="himalayan" world={world} />
+        </group>
       </group>
       <Label text="🏡 RAJEEV'S HOME · thanks for the ride!" href="#mailbox" position={[1.4, 11.6, -0.6]} />
     </group>
   );
 }
 
-/** Low-poly motorcycles: a retro roadster and an adventure tourer. Front points to +x. */
-function Motorcycle({ kind, world }: { kind: "hunter" | "himalayan"; world: React.MutableRefObject<World> }) {
-  const head = useRef<THREE.MeshStandardMaterial>(null);
-  useFrame(() => {
-    if (head.current) head.current.emissiveIntensity = 0.2 + world.current.night * 3;
-  });
-  const adv = kind === "himalayan";
-  const rf = adv ? 0.44 : 0.36;
-  const rr = adv ? 0.4 : 0.36;
-  const wb = adv ? 1.55 : 1.4;
-  const paint = adv ? "#b9a27a" : "#b91c1c";
-  const paint2 = adv ? "#3f3f3f" : "#f3f4f6";
-  const chrome = <meshStandardMaterial color="#d1d5db" metalness={0.9} roughness={0.25} />;
-  const black = <meshStandardMaterial color="#111827" roughness={0.7} />;
-  const wheel = (x: number, r: number) => (
+/** A cylinder between two points (frame tubes, spokes, forks, exhausts). */
+type V3 = [number, number, number];
+const UP = new THREE.Vector3(0, 1, 0);
+function Tube({ a, b, r, m }: { a: V3; b: V3; r: number; m: THREE.Material }) {
+  const { pos, quat, len } = useMemo(() => {
+    const va = new THREE.Vector3(...a);
+    const vb = new THREE.Vector3(...b);
+    const dir = vb.clone().sub(va);
+    return { pos: va.add(vb).multiplyScalar(0.5), quat: new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().normalize()), len: dir.length() };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.join(), b.join()]);
+  return (
+    <mesh position={pos} quaternion={quat} material={m} castShadow>
+      <cylinderGeometry args={[r, r, len, 8]} />
+    </mesh>
+  );
+}
+
+function useBikeMats() {
+  return useMemo(
+    () => ({
+      gloss: new THREE.MeshStandardMaterial({ color: "#0b0b0d", metalness: 0.6, roughness: 0.18 }),
+      matte: new THREE.MeshStandardMaterial({ color: "#151517", metalness: 0.3, roughness: 0.6 }),
+      rubber: new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.95 }),
+      chrome: new THREE.MeshStandardMaterial({ color: "#d4d7dc", metalness: 0.95, roughness: 0.18 }),
+      alu: new THREE.MeshStandardMaterial({ color: "#9aa0a8", metalness: 0.8, roughness: 0.35 }),
+      seat: new THREE.MeshStandardMaterial({ color: "#2a2a2c", roughness: 0.85 }),
+      orange: new THREE.MeshStandardMaterial({ color: "#f97316", emissive: "#f97316", emissiveIntensity: 0.25, roughness: 0.4 }),
+      red: new THREE.MeshStandardMaterial({ color: "#ef4444", emissive: "#ef4444", emissiveIntensity: 0.8 }),
+      tankGrey: new THREE.MeshStandardMaterial({ color: "#8c8378", metalness: 0.75, roughness: 0.32 }),
+      glass: new THREE.MeshStandardMaterial({ color: "#3b4350", transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.2 }),
+    }),
+    [],
+  );
+}
+
+/** Wire-spoke wheel in the x-y plane. */
+function SpokeWheel({ x, r, tyre, m, disc = true }: { x: number; r: number; tyre: number; m: ReturnType<typeof useBikeMats>; disc?: boolean }) {
+  const rim = r - tyre;
+  const spokes = useMemo(() => {
+    const out: { a: V3; b: V3 }[] = [];
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2;
+      const zh = i % 2 ? 0.045 : -0.045;
+      out.push({ a: [Math.cos(ang + 0.25) * 0.06, Math.sin(ang + 0.25) * 0.06, zh], b: [Math.cos(ang) * (rim - 0.015), Math.sin(ang) * (rim - 0.015), 0] });
+    }
+    return out;
+  }, [rim]);
+  return (
     <group position={[x, r, 0]}>
-      <mesh>
-        <torusGeometry args={[r - 0.06, adv ? 0.085 : 0.075, 10, 24]} />
-        <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
+      <mesh material={m.rubber} castShadow>
+        <torusGeometry args={[rim + tyre * 0.5, tyre * 0.62, 12, 36]} />
       </mesh>
-      <mesh rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[r - 0.13, r - 0.13, 0.05, 20, 1, true]} />
-        {adv ? chrome : black}
+      <mesh material={m.matte}>
+        <torusGeometry args={[rim, 0.018, 6, 36]} />
       </mesh>
-      {Array.from({ length: adv ? 10 : 6 }, (_, i) => (
-        <mesh key={i} rotation-z={(i / (adv ? 10 : 6)) * Math.PI}>
-          <boxGeometry args={[(r - 0.12) * 2, adv ? 0.015 : 0.05, 0.02]} />
-          {adv ? chrome : black}
-        </mesh>
+      {spokes.map((s, i) => (
+        <Tube key={i} a={s.a} b={s.b} r={0.0045} m={m.chrome} />
       ))}
-      <mesh rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.07, 0.07, 0.16, 12]} />
-        {chrome}
+      <mesh rotation-x={Math.PI / 2} material={m.alu}>
+        <cylinderGeometry args={[0.065, 0.065, 0.15, 14]} />
       </mesh>
+      {disc && (
+        <mesh rotation-x={Math.PI / 2} position={[0, 0, 0.085]} material={m.chrome}>
+          <cylinderGeometry args={[rim * 0.5, rim * 0.5, 0.008, 24]} />
+        </mesh>
+      )}
     </group>
   );
-  const front = wb / 2;
-  const rear = -wb / 2;
-  const ride = adv ? 0.12 : 0;
+}
+
+/**
+ * Two motorcycles modelled after the reference photos:
+ * a gloss-black retro roadster and a grey adventure tourer. Front points to +x.
+ */
+function Motorcycle({ kind, world }: { kind: "hunter" | "himalayan"; world: React.MutableRefObject<World> }) {
+  const m = useBikeMats();
+  const lens = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    if (lens.current) lens.current.emissiveIntensity = 0.25 + world.current.night * 3.5;
+  });
+  const lensMat = (
+    <meshStandardMaterial ref={lens} color="#fff8dc" emissive="#fff2b8" emissiveIntensity={0.25} toneMapped={false} />
+  );
+  const sides = [-1, 1];
+
+  if (kind === "hunter") {
+    const F = 0.69;
+    const R = -0.69;
+    const r = 0.33;
+    return (
+      <group>
+        <SpokeWheel x={F} r={r} tyre={0.07} m={m} />
+        <SpokeWheel x={R} r={r} tyre={0.075} m={m} disc={false} />
+        {/* forks: black lowers, silver stanchions */}
+        {sides.map((s) => (
+          <group key={s}>
+            <Tube a={[F, r, s * 0.085]} b={[F - 0.12, r + 0.32, s * 0.085]} r={0.03} m={m.matte} />
+            <Tube a={[F - 0.12, r + 0.32, s * 0.085]} b={[F - 0.22, 1.02, s * 0.085]} r={0.022} m={m.chrome} />
+          </group>
+        ))}
+        {/* front fender */}
+        <Tube a={[F + 0.22, r + 0.25, 0]} b={[F - 0.15, r + 0.36, 0]} r={0.075} m={m.gloss} />
+        {/* headlight, handlebar, mirrors */}
+        <mesh position={[F - 0.12, 1.0, 0]} rotation-z={Math.PI / 2} material={m.gloss}>
+          <cylinderGeometry args={[0.1, 0.085, 0.14, 20]} />
+        </mesh>
+        <mesh position={[F - 0.045, 1.0, 0]} rotation-y={Math.PI / 2}>
+          <circleGeometry args={[0.088, 20]} />
+          {lensMat}
+        </mesh>
+        <Tube a={[F - 0.26, 1.12, -0.37]} b={[F - 0.26, 1.12, 0.37]} r={0.012} m={m.matte} />
+        {sides.map((s) => (
+          <group key={s}>
+            <Tube a={[F - 0.3, 1.12, s * 0.3]} b={[F - 0.34, 1.32, s * 0.33]} r={0.008} m={m.matte} />
+            <mesh position={[F - 0.34, 1.36, s * 0.33]} rotation-y={Math.PI / 2} material={m.gloss}>
+              <cylinderGeometry args={[0.05, 0.05, 0.02, 16]} />
+            </mesh>
+            <Tube a={[F - 0.26, 1.12, s * 0.37]} b={[F - 0.26, 1.12, s * 0.45]} r={0.018} m={m.seat} />
+          </group>
+        ))}
+        {/* frame */}
+        <Tube a={[0.47, 1.02, 0]} b={[-0.45, 0.84, 0]} r={0.022} m={m.matte} />
+        <Tube a={[0.45, 0.98, 0]} b={[0.27, 0.3, 0]} r={0.022} m={m.matte} />
+        <Tube a={[0.27, 0.28, 0]} b={[-0.22, 0.28, 0]} r={0.02} m={m.matte} />
+        <Tube a={[-0.22, 0.28, 0]} b={[-0.36, 0.84, 0]} r={0.02} m={m.matte} />
+        {/* tank with orange badge */}
+        <mesh position={[0.17, 0.95, 0]} scale={[0.34, 0.16, 0.19]} material={m.gloss} castShadow>
+          <sphereGeometry args={[1, 24, 16]} />
+        </mesh>
+        {sides.map((s) => (
+          <mesh key={s} position={[0.2, 0.96, s * 0.186]} rotation-y={s > 0 ? 0 : Math.PI}>
+            <planeGeometry args={[0.13, 0.045]} />
+            <meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.3} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        {/* flat seat */}
+        <mesh position={[-0.33, 0.88, 0]} material={m.seat} castShadow>
+          <boxGeometry args={[0.66, 0.085, 0.24]} />
+        </mesh>
+        <mesh position={[-0.33, 0.83, 0]} material={m.matte}>
+          <boxGeometry args={[0.62, 0.03, 0.22]} />
+        </mesh>
+        {/* engine: black crankcase, finned cylinder, side covers */}
+        <mesh position={[0.02, 0.45, 0]} material={m.matte} castShadow>
+          <boxGeometry args={[0.44, 0.3, 0.24]} />
+        </mesh>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh key={i} position={[0.1, 0.62 + i * 0.035, 0]} material={i % 2 ? m.alu : m.matte}>
+            <boxGeometry args={[0.2 - i * 0.008, 0.022, 0.2]} />
+          </mesh>
+        ))}
+        {sides.map((s) => (
+          <mesh key={s} position={[0.0, 0.42, s * 0.125]} rotation-x={Math.PI / 2} material={m.matte}>
+            <cylinderGeometry args={[0.11, 0.11, 0.03, 20]} />
+          </mesh>
+        ))}
+        {/* side panel with orange badge */}
+        <mesh position={[-0.17, 0.64, 0.12]} material={m.gloss}>
+          <boxGeometry args={[0.24, 0.17, 0.02]} />
+        </mesh>
+        <mesh position={[-0.17, 0.64, 0.132]}>
+          <planeGeometry args={[0.1, 0.03]} />
+          <meshStandardMaterial color="#f97316" />
+        </mesh>
+        {/* black exhaust: header down, low muffler */}
+        <Tube a={[0.18, 0.66, 0.11]} b={[0.16, 0.3, 0.15]} r={0.026} m={m.matte} />
+        <Tube a={[0.16, 0.3, 0.15]} b={[-0.15, 0.3, 0.16]} r={0.03} m={m.matte} />
+        <Tube a={[-0.12, 0.3, 0.17]} b={[-0.62, 0.38, 0.17]} r={0.052} m={m.matte} />
+        {/* swingarm, twin shocks, chain guard */}
+        {sides.map((s) => (
+          <group key={s}>
+            <Tube a={[-0.2, 0.36, s * 0.11]} b={[R, r, s * 0.1]} r={0.022} m={m.matte} />
+            <Tube a={[-0.6, 0.36, s * 0.13]} b={[-0.43, 0.82, s * 0.13]} r={0.025} m={m.matte} />
+          </group>
+        ))}
+        {/* rear fender + tail light */}
+        <Tube a={[-0.5, 0.82, 0]} b={[-0.98, 0.66, 0]} r={0.075} m={m.gloss} />
+        <mesh position={[-0.95, 0.76, 0]} material={m.orange}>
+          <sphereGeometry args={[0.035, 12, 10]} />
+        </mesh>
+        <mesh position={[-0.9, 0.72, 0]} material={m.red}>
+          <boxGeometry args={[0.04, 0.035, 0.1]} />
+        </mesh>
+        {/* footpegs + side stand */}
+        {sides.map((s) => (
+          <Tube key={s} a={[0.02, 0.32, s * 0.12]} b={[0.02, 0.32, s * 0.24]} r={0.012} m={m.matte} />
+        ))}
+        <Tube a={[-0.02, 0.28, -0.13]} b={[0.05, 0.0, -0.33]} r={0.011} m={m.matte} />
+        <Html position={[0, 1.65, 0]} center distanceFactor={7} zIndexRange={[10, 0]} className="tag3d">
+          🏍️ HUNTER 350
+        </Html>
+      </group>
+    );
+  }
+
+  // adventure tourer
+  const F = 0.78;
+  const R = -0.74;
+  const rf = 0.43;
+  const rr = 0.37;
   return (
-    <group rotation-x={0.06}>
-      {wheel(front, rf)}
-      {wheel(rear, rr)}
-      {/* forks */}
-      {[-0.1, 0.1].map((z) => (
-        <mesh key={z} position={[front - 0.12, rf + 0.42 + ride / 2, z]} rotation-z={0.42}>
-          <cylinderGeometry args={[0.035, 0.035, 0.95 + ride, 8]} />
-          {chrome}
+    <group>
+      <SpokeWheel x={F} r={rf} tyre={0.085} m={m} />
+      <SpokeWheel x={R} r={rr} tyre={0.1} m={m} />
+      {/* long-travel forks with gaiters */}
+      {sides.map((s) => (
+        <group key={s}>
+          <Tube a={[F, rf, s * 0.09]} b={[F - 0.14, rf + 0.34, s * 0.09]} r={0.03} m={m.matte} />
+          <Tube a={[F - 0.14, rf + 0.34, s * 0.09]} b={[F - 0.21, rf + 0.52, s * 0.09]} r={0.038} m={m.rubber} />
+          <Tube a={[F - 0.21, rf + 0.52, s * 0.09]} b={[F - 0.29, 1.22, s * 0.09]} r={0.026} m={m.matte} />
+        </group>
+      ))}
+      {/* low fender + high beak */}
+      <Tube a={[F + 0.25, rf + 0.33, 0]} b={[F - 0.2, rf + 0.42, 0]} r={0.08} m={m.matte} />
+      <Tube a={[F + 0.02, 1.04, 0]} b={[F - 0.3, 1.0, 0]} r={0.06} m={m.matte} />
+      {/* headlight, windscreen, bars, mirrors */}
+      <mesh position={[F - 0.24, 1.18, 0]} rotation-z={Math.PI / 2} material={m.gloss}>
+        <cylinderGeometry args={[0.105, 0.09, 0.12, 20]} />
+      </mesh>
+      <mesh position={[F - 0.175, 1.18, 0]} rotation-y={Math.PI / 2}>
+        <circleGeometry args={[0.092, 20]} />
+        {lensMat}
+      </mesh>
+      <mesh position={[F - 0.34, 1.47, 0]} rotation-z={0.42} material={m.glass}>
+        <boxGeometry args={[0.012, 0.5, 0.34]} />
+      </mesh>
+      <Tube a={[F - 0.42, 1.3, -0.42]} b={[F - 0.42, 1.3, 0.42]} r={0.013} m={m.matte} />
+      {sides.map((s) => (
+        <group key={s}>
+          <Tube a={[F - 0.45, 1.3, s * 0.3]} b={[F - 0.5, 1.56, s * 0.32]} r={0.008} m={m.matte} />
+          <mesh position={[F - 0.5, 1.6, s * 0.32]} rotation-y={Math.PI / 2} material={m.gloss}>
+            <cylinderGeometry args={[0.055, 0.055, 0.02, 16]} />
+          </mesh>
+          <Tube a={[F - 0.42, 1.3, s * 0.42]} b={[F - 0.42, 1.3, s * 0.5]} r={0.019} m={m.seat} />
+          {/* indicators */}
+          <mesh position={[F - 0.3, 1.12, s * 0.17]} material={m.orange}>
+            <boxGeometry args={[0.05, 0.03, 0.03]} />
+          </mesh>
+        </group>
+      ))}
+      {/* frame */}
+      <Tube a={[0.5, 1.15, 0]} b={[-0.42, 0.92, 0]} r={0.024} m={m.matte} />
+      <Tube a={[0.48, 1.1, 0]} b={[0.3, 0.32, 0]} r={0.024} m={m.matte} />
+      <Tube a={[0.3, 0.3, 0]} b={[-0.25, 0.3, 0]} r={0.022} m={m.matte} />
+      <Tube a={[-0.25, 0.3, 0]} b={[-0.4, 0.92, 0]} r={0.022} m={m.matte} />
+      {/* metallic grey tank + tubular tank guards (jerry-can mounts) */}
+      <mesh position={[0.18, 1.03, 0]} scale={[0.38, 0.19, 0.23]} material={m.tankGrey} castShadow>
+        <sphereGeometry args={[1, 24, 16]} />
+      </mesh>
+      {sides.map((s) => (
+        <group key={s}>
+          <Tube a={[0.52, 1.12, s * 0.14]} b={[0.42, 1.12, s * 0.27]} r={0.014} m={m.matte} />
+          <Tube a={[0.42, 1.12, s * 0.27]} b={[0.2, 0.62, s * 0.27]} r={0.014} m={m.matte} />
+          <Tube a={[0.42, 0.9, s * 0.27]} b={[0.05, 0.9, s * 0.27]} r={0.014} m={m.matte} />
+          <Tube a={[0.2, 0.62, s * 0.27]} b={[0.4, 0.45, s * 0.15]} r={0.014} m={m.matte} />
+        </group>
+      ))}
+      {/* stepped seat + rear rack */}
+      <mesh position={[-0.22, 0.97, 0]} material={m.seat} castShadow>
+        <boxGeometry args={[0.46, 0.1, 0.27]} />
+      </mesh>
+      <mesh position={[-0.62, 1.04, 0]} material={m.seat} castShadow>
+        <boxGeometry args={[0.36, 0.1, 0.24]} />
+      </mesh>
+      {sides.map((s) => (
+        <Tube key={s} a={[-0.55, 1.12, s * 0.12]} b={[-1.0, 1.12, s * 0.12]} r={0.012} m={m.matte} />
+      ))}
+      <Tube a={[-1.0, 1.12, -0.12]} b={[-1.0, 1.12, 0.12]} r={0.012} m={m.matte} />
+      {/* black side panels */}
+      {sides.map((s) => (
+        <mesh key={s} position={[-0.25, 0.7, s * 0.13]} material={m.matte}>
+          <boxGeometry args={[0.32, 0.24, 0.02]} />
         </mesh>
       ))}
-      {/* frame spine */}
-      <mesh position={[0, 0.72 + ride, 0]} rotation-z={0.12}>
-        <boxGeometry args={[wb * 0.8, 0.06, 0.06]} />
-        {black}
+      {/* engine with finned head */}
+      <mesh position={[0.05, 0.5, 0]} material={m.matte} castShadow>
+        <boxGeometry args={[0.46, 0.32, 0.26]} />
       </mesh>
-      {/* swingarm */}
-      <mesh position={[rear / 2, rr + 0.03, 0.08]} rotation-z={-0.08}>
-        <boxGeometry args={[wb / 2, 0.06, 0.04]} />
-        {black}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <mesh key={i} position={[0.14, 0.68 + i * 0.033, 0]} material={i % 2 ? m.alu : m.matte}>
+          <boxGeometry args={[0.2 - i * 0.008, 0.02, 0.21]} />
+        </mesh>
+      ))}
+      <mesh position={[0.03, 0.47, 0.135]} rotation-x={Math.PI / 2} material={m.matte}>
+        <cylinderGeometry args={[0.12, 0.12, 0.03, 20]} />
       </mesh>
-      {/* engine */}
-      <mesh position={[0.05, 0.48 + ride / 2, 0]} castShadow>
-        <boxGeometry args={[0.46, 0.38, 0.28]} />
-        <meshStandardMaterial color={adv ? "#2b2b2b" : "#3a3a3a"} metalness={0.5} roughness={0.5} />
+      {/* silver header + upswept silver muffler with black tip */}
+      <Tube a={[0.24, 0.72, 0.11]} b={[0.24, 0.3, 0.14]} r={0.024} m={m.chrome} />
+      <Tube a={[0.24, 0.3, 0.14]} b={[-0.2, 0.3, 0.15]} r={0.024} m={m.chrome} />
+      <Tube a={[-0.2, 0.3, 0.15]} b={[-0.32, 0.4, 0.17]} r={0.026} m={m.chrome} />
+      <Tube a={[-0.32, 0.4, 0.18]} b={[-0.75, 0.64, 0.19]} r={0.065} m={m.chrome} />
+      <Tube a={[-0.75, 0.64, 0.19]} b={[-0.86, 0.7, 0.19]} r={0.06} m={m.matte} />
+      {/* swingarm + rear fender + tail light */}
+      {sides.map((s) => (
+        <Tube key={s} a={[-0.22, 0.4, s * 0.11]} b={[R, rr, s * 0.1]} r={0.024} m={m.matte} />
+      ))}
+      <Tube a={[-0.4, 0.92, 0]} b={[-1.05, 0.88, 0]} r={0.06} m={m.matte} />
+      <mesh position={[-1.0, 0.98, 0]} material={m.red}>
+        <boxGeometry args={[0.04, 0.035, 0.1]} />
       </mesh>
-      <mesh position={[0.08, 0.6 + ride / 2, 0]} rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.17, 0.17, 0.3, 12]} />
-        <meshStandardMaterial color="#9ca3af" metalness={0.7} roughness={0.35} />
-      </mesh>
-      {/* tank */}
-      <mesh position={[0.18, 0.92 + ride, 0]} scale={adv ? [0.5, 0.25, 0.3] : [0.44, 0.21, 0.24]} castShadow>
-        <sphereGeometry args={[1, 18, 14]} />
-        <meshStandardMaterial color={paint} metalness={0.4} roughness={0.3} />
-      </mesh>
-      <mesh position={[0.18, 0.92 + ride, 0]} scale={adv ? [0.32, 0.12, 0.305] : [0.3, 0.07, 0.245]}>
-        <sphereGeometry args={[1, 18, 10]} />
-        <meshStandardMaterial color={paint2} metalness={0.3} roughness={0.35} />
-      </mesh>
-      {/* seat */}
-      <mesh position={[-0.38, 0.92 + ride, 0]} castShadow>
-        <boxGeometry args={[adv ? 0.75 : 0.62, 0.1, 0.26]} />
-        <meshStandardMaterial color={adv ? "#262626" : "#3b2a20"} roughness={0.8} />
-      </mesh>
-      {/* rear fender + tail light */}
-      <mesh position={[rear + 0.05, rr + 0.35, 0]} rotation-z={0.35}>
-        <boxGeometry args={[0.5, 0.04, 0.16]} />
-        <meshStandardMaterial color={adv ? "#262626" : paint} />
-      </mesh>
-      <mesh position={[rear - 0.2, rr + 0.46, 0]}>
-        <boxGeometry args={[0.06, 0.06, 0.12]} />
-        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={0.8} />
-      </mesh>
-      {/* front fender */}
-      <mesh position={[front + (adv ? -0.05 : 0), rf + (adv ? 0.26 : 0.12), 0]} rotation-z={adv ? 0.1 : -0.2}>
-        <boxGeometry args={[0.5, 0.035, 0.16]} />
-        <meshStandardMaterial color={adv ? "#e5e7eb" : paint} />
-      </mesh>
-      {/* exhaust */}
-      <mesh position={[-0.35, 0.36 + (adv ? 0.25 : 0), 0.19]} rotation-z={Math.PI / 2 + (adv ? -0.25 : 0.05)}>
-        <cylinderGeometry args={[0.05, 0.06, 0.8, 10]} />
-        {adv ? black : chrome}
-      </mesh>
-      {/* handlebar + headlight */}
-      <mesh position={[front - 0.32, 1.15 + ride, 0]} rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.022, 0.022, adv ? 0.8 : 0.68, 8]} />
-        {black}
-      </mesh>
-      <mesh position={[front - 0.12, 1.0 + ride, 0]} rotation-z={Math.PI / 2}>
-        <cylinderGeometry args={[0.12, 0.1, 0.12, 16]} />
-        {adv ? black : chrome}
-      </mesh>
-      <mesh position={[front - 0.05, 1.0 + ride, 0]} rotation-z={Math.PI / 2}>
-        <circleGeometry args={[0.1, 16]} />
-        <meshStandardMaterial ref={head} color="#fff8d6" emissive="#fff1b0" emissiveIntensity={0.2} toneMapped={false} side={THREE.DoubleSide} />
-      </mesh>
-      {adv && (
-        <>
-          {/* windscreen, rack, jerry cans, crash guard */}
-          <mesh position={[front - 0.2, 1.3 + ride, 0]} rotation-z={0.35}>
-            <boxGeometry args={[0.03, 0.45, 0.32]} />
-            <meshStandardMaterial color="#a5d8ff" transparent opacity={0.45} roughness={0.05} />
-          </mesh>
-          {[-0.2, 0.2].map((z) => (
-            <mesh key={z} position={[0.3, 0.8 + ride, z]}>
-              <boxGeometry args={[0.18, 0.26, 0.06]} />
-              <meshStandardMaterial color="#2d2d2d" />
-            </mesh>
-          ))}
-          {[-0.27, 0.27].map((z) => (
-            <mesh key={z} position={[-0.55, 0.75 + ride, z]}>
-              <boxGeometry args={[0.42, 0.32, 0.1]} />
-              <meshStandardMaterial color="#2a2a2a" roughness={0.6} />
-            </mesh>
-          ))}
-          <mesh position={[0.12, 0.5, 0]} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.3, 0.02, 6, 16, Math.PI]} />
-            {black}
-          </mesh>
-        </>
-      )}
-      {/* side stand */}
-      <mesh position={[-0.05, 0.18, 0.16]} rotation-x={-0.5}>
-        <cylinderGeometry args={[0.015, 0.015, 0.4, 6]} />
-        {black}
-      </mesh>
-      <Html position={[0, 1.8 + ride, 0]} center distanceFactor={7} zIndexRange={[10, 0]} className="tag3d">
-        {adv ? "🏔️ HIMALAYAN" : "🏍️ HUNTER 350"}
+      {sides.map((s) => (
+        <mesh key={s} position={[-0.98, 0.95, s * 0.14]} material={m.orange}>
+          <boxGeometry args={[0.05, 0.03, 0.03]} />
+        </mesh>
+      ))}
+      <Tube a={[-0.02, 0.3, -0.14]} b={[0.06, 0.0, -0.36]} r={0.012} m={m.matte} />
+      <Html position={[0, 1.95, 0]} center distanceFactor={7} zIndexRange={[10, 0]} className="tag3d">
+        🏔️ HIMALAYAN
       </Html>
     </group>
   );
