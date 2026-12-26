@@ -1065,7 +1065,7 @@ function Sunflowers({ at }: { at: [number, number, number][] }) {
   );
 }
 
-function Plot({ position, height, color, label }: { position: [number, number, number]; height: number; color: string; label: string }) {
+function Plot({ position, height, color, label }: { position: [number, number, number]; height: number; color: string; label?: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const items = useMemo(() => {
     const out: Stalk[] = [];
@@ -1083,7 +1083,7 @@ function Plot({ position, height, color, label }: { position: [number, number, n
         <meshStandardMaterial color="#6e4524" roughness={1} />
       </mesh>
       <instancedMesh ref={ref} args={[geo, mat, items.length]} />
-      <Label text={label} position={[0, 3.2, 0]} />
+      {label && <Label text={label} position={[0, 3.2, 0]} />}
     </group>
   );
 }
@@ -1244,9 +1244,9 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
 
       {/* 02 Seasons: crops at three growth stages */}
       <AtStation z={s1.z + 6}>
-        <Plot position={[-11, 0, -6]} height={0.25} color="#8b5e34" label="S1 · SOWING · B.Tech" />
-        <Plot position={[-11, 0, 4]} height={0.7} color="#65a30d" label="S2 · GROWING · Red Team" />
-        <Plot position={[-11, 0, 14]} height={1.5} color="#e0b84c" label="S3 · HARVEST · SOC Analyst" />
+        <Plot position={[-11, 0, -6]} height={0.25} color="#8b5e34" />
+        <Plot position={[-11, 0, 4]} height={0.7} color="#65a30d" />
+        <Plot position={[-11, 0, 14]} height={1.5} color="#e0b84c" />
         <Windmill position={[14, 0, 8]} rotation={-Math.PI / 2} />
       </AtStation>
 
@@ -1295,9 +1295,9 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
 /* Rajeev's journey: landmark buildings beside the road                */
 /* ================================================================== */
 export const JOURNEY = [
-  { id: "college", z: STATIONS[0].z + 40, side: 1, icon: "🎓", year: "2021 – 2025", title: "ITM GIDA, Gorakhpur", line: "B.Tech CSE · where the journey started" },
-  { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel", line: "OWASP Top 10 testing, recon & reports" },
-  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", year: "Jun 2025 → now", title: "SOC Analyst · Airtel", line: "QRadar · 16 African OpCos · 30-min SLA" },
+  { id: "college", z: STATIONS[0].z + 40, side: 1, icon: "🎓", sign: "ITM GIDA", year: "2021 – 2025", title: "ITM GIDA, Gorakhpur", line: "B.Tech CSE · where the journey started" },
+  { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", sign: "Red Team · Airtel", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel", line: "OWASP Top 10 testing, recon & reports" },
+  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", sign: "Airtel", year: "Jun 2025 → now", title: "SOC Analyst · Airtel", line: "QRadar · 16 African OpCos · 30-min SLA" },
 ];
 
 /** Which stretch of road a z is on: 0 = before the first stop, 1 = farmhouse→seasons, … */
@@ -1324,7 +1324,7 @@ function facade(o: FacadeOpts) {
     a.fillStyle = o.band ?? o.wall;
     a.fillRect(0, 0, W, 80);
     a.fillStyle = o.textColor ?? "#7f1d1d";
-    a.font = "bold 46px Inter, Arial, sans-serif";
+    a.font = `bold ${o.text.length < 14 ? 66 : 46}px Inter, Arial, sans-serif`;
     a.textAlign = "center";
     a.textBaseline = "middle";
     a.fillText(o.text, W / 2, 42);
@@ -1530,7 +1530,7 @@ function RedTeamLab({ world }: { world: React.MutableRefObject<World> }) {
         <meshStandardMaterial color="#9ca3af" />
       </mesh>
       <Glow size={[0.3, 0.3, 0.3]} position={[-4, 11.1, -2]} color="#ef4444" world={world} min={1} />
-      <Label text="🛡️ RED TEAM INTERN · AIRTEL · 2024–25" href="#seasons" position={[0, 9.8, 0]} />
+      <Label text="🛡️ AIRTEL · RED TEAM" href="#seasons" position={[0, 9.8, 0]} />
     </group>
   );
 }
@@ -1547,7 +1547,7 @@ function SocTower({ world }: { world: React.MutableRefObject<World> }) {
         <planeGeometry args={[34, 18]} />
         <meshStandardMaterial color="#9ca3af" roughness={1} />
       </mesh>
-      <Block world={world} size={[22, 6, 13]} position={[0, 0, 0]} opts={{ cols: 10, rows: 2, wall: "#e2e8f0", win: "#1e3a5f", frame: "#94a3b8", band: "#dc2626", text: "SECURITY OPERATIONS CENTER · 24×7", textColor: "#ffffff" }} />
+      <Block world={world} size={[22, 6, 13]} position={[0, 0, 0]} opts={{ cols: 10, rows: 2, wall: "#e2e8f0", win: "#1e3a5f", frame: "#94a3b8", band: "#dc2626", text: "AIRTEL", textColor: "#ffffff" }} />
       <Block world={world} size={[11, 22, 10]} position={[-3, 6, -1]} opts={glass} roof="#64748b" />
       <Glow size={[11.2, 1, 10.2]} position={[-3, 27.6, -1]} color="#dc2626" world={world} min={0.6} />
       {/* rooftop antenna with a spinning packet ring */}
@@ -1583,7 +1583,7 @@ function SocTower({ world }: { world: React.MutableRefObject<World> }) {
           </mesh>
         </group>
       ))}
-      <Label text="📡 SOC ANALYST · AIRTEL · JUN 2025 →" href="#seasons" position={[-3, 34.5, -1]} />
+      <Label text="📡 AIRTEL" href="#seasons" position={[-3, 34.5, -1]} />
     </group>
   );
 }
@@ -1603,7 +1603,7 @@ function Journey({ world }: { world: React.MutableRefObject<World> }) {
             </AtStation>
             <AtStation z={j.z - 16}>
               <group position={[j.side * 6.4, 0, 0]} rotation-y={Math.PI + j.side * 0.35}>
-                <MileSign year={j.year} title={j.title} icon={j.icon} />
+                <MileSign year={j.year} title={j.sign} icon={j.icon} />
               </group>
             </AtStation>
           </group>

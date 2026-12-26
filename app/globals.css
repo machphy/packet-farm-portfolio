@@ -938,3 +938,16 @@ img, svg, canvas { max-width: 100%; }
   .cs-next { flex-direction: column; align-items: stretch; text-align: center; }
   .cs-next .btn-game { justify-content: center; }
 }
+
+/* ============ Leave the road visible: compact, solid boards ============ */
+html.three-world { --glass: rgba(255, 251, 240, 0.9); }
+html.three-world[data-theme="night"] { --glass: rgba(12, 22, 44, 0.88); }
+html.three-world .card { -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); }
+@media (min-width: 1000px) {
+  html.three-world .zone { padding-left: max(24px, calc((100vw - 1040px) / 2)); padding-right: max(24px, calc((100vw - 1040px) / 2)); }
+}
+html.three-world .season-grid { align-items: start; gap: 16px; }
+html.three-world .season-grid .card { padding: 18px 20px; }
+html.three-world .season-grid .card h3 { font-size: 18px; }
+html.three-world .season-grid .card li { font-size: 14px; line-height: 1.5; }
+html.three-world .season-grid .card li + li { margin-top: 6px; }
