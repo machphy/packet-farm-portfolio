@@ -88,7 +88,7 @@ function Atmosphere({ theme, world }: { theme: "day" | "night"; world: React.Mut
   const white = useMemo(() => new THREE.Color("#fff6e5"), []);
 
   useLayoutEffect(() => {
-    scene.fog = new THREE.Fog(dayFog.clone(), 40, 150);
+    scene.fog = new THREE.Fog(dayFog.clone(), 55, 240);
     scene.add(target);
     return () => {
       scene.remove(target);
@@ -213,6 +213,347 @@ function useInstances(ref: React.RefObject<THREE.InstancedMesh | null>, items: S
 }
 
 /* ================================================================== */
+/* Realism kit: procedural textures, natural trees, verge details      */
+/* ================================================================== */
+const texCache = new Map<string, THREE.Texture>();
+function canvasTex(key: string, size: number, draw: (c: CanvasRenderingContext2D, s: number, rnd: () => number) => void, repeat: [number, number]) {
+  const k = `${key}:${repeat.join("x")}`;
+  const hit = texCache.get(k);
+  if (hit) return hit;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = size;
+  draw(cv.getContext("2d")!, size, seededRandom(key.length * 977 + 13));
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  texCache.set(k, t);
+  return t;
+}
+function grassTex(repeat: [number, number]) {
+  return canvasTex("grass", 512, (c, s, rnd) => {
+    c.fillStyle = "#5a9a38";
+    c.fillRect(0, 0, s, s);
+    // soft blotches
+    for (let i = 0; i < 90; i++) {
+      const g = c.createRadialGradient(rnd() * s, rnd() * s, 0, rnd() * s, rnd() * s, 40 + rnd() * 80);
+      const tone = rnd() > 0.5 ? "rgba(120,170,70,0.25)" : "rgba(40,90,30,0.25)";
+      g.addColorStop(0, tone);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, s, s);
+    }
+    // blades
+    for (let i = 0; i < 14000; i++) {
+      const x = rnd() * s;
+      const y = rnd() * s;
+      const l = 3 + rnd() * 7;
+      const hue = 80 + rnd() * 40;
+      c.strokeStyle = `hsla(${hue}, ${40 + rnd() * 30}%, ${22 + rnd() * 28}%, 0.8)`;
+      c.lineWidth = 1 + rnd();
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (rnd() - 0.5) * 3, y - l);
+      c.stroke();
+    }
+    // a few dry/clover specks
+    for (let i = 0; i < 600; i++) {
+      c.fillStyle = rnd() > 0.5 ? "rgba(200,190,110,0.5)" : "rgba(240,240,220,0.5)";
+      c.fillRect(rnd() * s, rnd() * s, 2, 2);
+    }
+  }, repeat);
+}
+function dirtTex(repeat: [number, number]) {
+  return canvasTex("dirt-road", 512, (c, s, rnd) => {
+    c.fillStyle = "#a88552";
+    c.fillRect(0, 0, s, s);
+    for (let i = 0; i < 70; i++) {
+      const g = c.createRadialGradient(rnd() * s, rnd() * s, 0, rnd() * s, rnd() * s, 30 + rnd() * 70);
+      g.addColorStop(0, rnd() > 0.5 ? "rgba(90,62,30,0.25)" : "rgba(210,180,130,0.25)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, s, s);
+    }
+    // tyre ruts along the road (v runs along the road)
+    for (const u of [0.3, 0.7]) {
+      const g = c.createLinearGradient(s * (u - 0.08), 0, s * (u + 0.08), 0);
+      g.addColorStop(0, "rgba(70,48,22,0)");
+      g.addColorStop(0.5, "rgba(70,48,22,0.45)");
+      g.addColorStop(1, "rgba(70,48,22,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, s, s);
+    }
+    // grass strip in the middle
+    for (let i = 0; i < 1500; i++) {
+      c.strokeStyle = `hsla(${85 + rnd() * 30}, 40%, ${25 + rnd() * 20}%, 0.7)`;
+      const x = s * 0.5 + (rnd() - 0.5) * s * 0.12;
+      const y = rnd() * s;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (rnd() - 0.5) * 3, y - 4 - rnd() * 5);
+      c.stroke();
+    }
+    // gravel
+    for (let i = 0; i < 5000; i++) {
+      const v = 90 + rnd() * 120;
+      c.fillStyle = `rgba(${v},${v * 0.85},${v * 0.65},${0.4 + rnd() * 0.5})`;
+      const r = rnd() * 2.2;
+      c.beginPath();
+      c.arc(rnd() * s, rnd() * s, r, 0, 7);
+      c.fill();
+    }
+  }, repeat);
+}
+function barkTex() {
+  return canvasTex("bark", 128, (c, s, rnd) => {
+    c.fillStyle = "#5b3b22";
+    c.fillRect(0, 0, s, s);
+    for (let i = 0; i < 60; i++) {
+      c.strokeStyle = rnd() > 0.5 ? "rgba(30,18,8,0.6)" : "rgba(130,96,60,0.4)";
+      c.lineWidth = 1 + rnd() * 2;
+      const x = rnd() * s;
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.bezierCurveTo(x + (rnd() - 0.5) * 10, s * 0.3, x + (rnd() - 0.5) * 10, s * 0.6, x, s);
+      c.stroke();
+    }
+  }, [1, 2]);
+}
+
+/** Cheap smooth noise for displacing geometry. */
+function noise3(x: number, y: number, z: number) {
+  return (Math.sin(x * 1.7 + Math.sin(z * 1.3)) + Math.sin(y * 2.3 + Math.sin(x * 0.7)) + Math.sin(z * 1.9 + Math.sin(y * 1.1))) / 3;
+}
+function lumpy(g: THREE.BufferGeometry, amp: number, freq: number) {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = noise3(v.x * freq, v.y * freq, v.z * freq);
+    v.multiplyScalar(1 + n * amp);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** A leafy crown: several lumpy blobs, darker underneath (vertex colours). */
+function crownGeometry() {
+  const blobs = [
+    [0, 0, 0, 1.5],
+    [0.9, -0.3, 0.3, 1.05],
+    [-0.8, -0.2, -0.4, 1.1],
+    [0.2, 0.7, -0.6, 1.0],
+    [-0.3, 0.5, 0.8, 0.95],
+    [0.5, -0.6, -0.9, 0.85],
+  ].map(([x, y, z, r]) => lumpy(new THREE.IcosahedronGeometry(r, 2), 0.18, 2.2).translate(x, y, z));
+  const g = mergeGeometries(blobs.map((b) => b.toNonIndexed()))!;
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const col: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const k = THREE.MathUtils.clamp((y + 1.6) / 3.2, 0, 1);
+    const shade = 0.55 + k * 0.5;
+    col.push(shade, shade, shade);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function pineGeometry() {
+  const parts = [0, 1, 2, 3].map((i) => new THREE.ConeGeometry(1.5 - i * 0.3, 1.8, 9).translate(0, 1.2 + i * 0.95, 0).toNonIndexed());
+  const g = lumpy(mergeGeometries(parts)!, 0.05, 3);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const col: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const shade = 0.6 + Math.min(1, p.getY(i) / 5) * 0.45;
+    col.push(shade, shade, shade);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+type Inst = { x: number; y?: number; z: number; s: number; sy?: number; r: number; c?: THREE.Color };
+function useInst(ref: React.RefObject<THREE.InstancedMesh | null>, items: Inst[]) {
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const d = new THREE.Object3D();
+    items.forEach((p, i) => {
+      d.position.set(p.x, p.y ?? 0, p.z);
+      d.rotation.set(0, p.r, 0);
+      d.scale.set(p.s, p.sy ?? p.s, p.s);
+      d.updateMatrix();
+      m.setMatrixAt(i, d.matrix);
+      if (p.c) m.setColorAt(i, p.c);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [ref, items]);
+}
+
+/** Grass tufts, wildflowers, rocks and bushes along both verges. */
+function Verge() {
+  const tuft = useRef<THREE.InstancedMesh>(null);
+  const flower = useRef<THREE.InstancedMesh>(null);
+  const rock = useRef<THREE.InstancedMesh>(null);
+  const bush = useRef<THREE.InstancedMesh>(null);
+  const tuftMat = useSwayMaterial("#ffffff");
+  const d = useMemo(() => {
+    const rnd = seededRandom(99);
+    const tufts: Inst[] = [];
+    const flowers: Inst[] = [];
+    const rocks: Inst[] = [];
+    const bushes: Inst[] = [];
+    const greens = ["#4f8f2f", "#5fa33a", "#6aa83e", "#7fb04a", "#8c9f45"].map((c) => new THREE.Color(c));
+    const petals = ["#ffffff", "#fde047", "#c084fc", "#f472b6", "#fb923c"].map((c) => new THREE.Color(c));
+    for (let z = ROAD_START + 2; z < ROAD_END + 6; z += 0.32) {
+      for (const side of [1, -1]) {
+        const off = rnd() > 0.5 ? 3.25 + rnd() * 1.2 : 4.8 + rnd() * 1.3;
+        const [x, , zz] = beside(z + rnd() * 0.3, side * off);
+        tufts.push({ x, z: zz, s: 0.7 + rnd() * 0.7, sy: 0.6 + rnd() * 0.9, r: rnd() * 6, c: greens[Math.floor(rnd() * greens.length)] });
+        if (rnd() > 0.82) {
+          const [fx, , fz] = beside(z, side * (3.4 + rnd() * 2.4));
+          flowers.push({ x: fx, z: fz, y: 0.35 + rnd() * 0.25, s: 0.7 + rnd() * 0.6, r: 0, c: petals[Math.floor(rnd() * petals.length)] });
+        }
+      }
+      if (rnd() > 0.965) {
+        const side = rnd() > 0.5 ? 1 : -1;
+        const [x, , zz] = beside(z, side * (3.6 + rnd() * 3));
+        const g = 0.45 + rnd() * 0.25;
+        rocks.push({ x, z: zz, y: 0.05, s: 0.25 + rnd() * 0.55, sy: 0.15 + rnd() * 0.35, r: rnd() * 6, c: new THREE.Color(g, g * 0.97, g * 0.92) });
+      }
+      if (rnd() > 0.975) {
+        const side = rnd() > 0.5 ? 1 : -1;
+        const [x, , zz] = beside(z, side * (17 + rnd() * 6));
+        bushes.push({ x, z: zz, y: 0.4, s: 0.8 + rnd() * 1.1, sy: 0.6 + rnd() * 0.4, r: rnd() * 6, c: greens[Math.floor(rnd() * 3)] });
+      }
+    }
+    return { tufts, flowers, rocks, bushes };
+  }, []);
+  useInst(tuft, d.tufts);
+  useInst(flower, d.flowers);
+  useInst(rock, d.rocks);
+  useInst(bush, d.bushes);
+  const geo = useMemo(() => {
+    const blades = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const h = 0.45 + (i % 3) * 0.18;
+      const b = new THREE.ConeGeometry(0.035, h, 3).translate(0, h / 2, 0);
+      b.rotateZ((i - 3) * 0.12);
+      b.rotateY(i * 0.9);
+      return b.translate(Math.cos(i * 2.4) * 0.08, 0, Math.sin(i * 2.4) * 0.08).toNonIndexed();
+    });
+    return {
+      tuft: mergeGeometries(blades)!,
+      flower: new THREE.IcosahedronGeometry(0.09, 0),
+      rock: lumpy(new THREE.IcosahedronGeometry(1, 1), 0.22, 1.6),
+      bush: lumpy(new THREE.IcosahedronGeometry(1, 2), 0.2, 2),
+    };
+  }, []);
+  return (
+    <>
+      <instancedMesh ref={tuft} args={[geo.tuft, tuftMat, d.tufts.length]} />
+      <instancedMesh ref={flower} args={[geo.flower, undefined, d.flowers.length]}>
+        <meshStandardMaterial roughness={0.7} />
+      </instancedMesh>
+      <instancedMesh ref={rock} args={[geo.rock, undefined, d.rocks.length]} castShadow receiveShadow>
+        <meshStandardMaterial roughness={0.95} />
+      </instancedMesh>
+      <instancedMesh ref={bush} args={[geo.bush, undefined, d.bushes.length]} castShadow receiveShadow>
+        <meshStandardMaterial roughness={1} />
+      </instancedMesh>
+    </>
+  );
+}
+
+/** A ring of hazy mountains on the horizon. */
+function Mountains({ world }: { world: React.MutableRefObject<World> }) {
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const snow = useRef<THREE.MeshStandardMaterial>(null);
+  const day = useMemo(() => new THREE.Color("#8aa3b8"), []);
+  const night = useMemo(() => new THREE.Color("#1b2540"), []);
+  const peaks = useMemo(() => {
+    const rnd = seededRandom(404);
+    const cz = ROAD_END / 2;
+    const out: { x: number; z: number; r: number; h: number }[] = [];
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2 + rnd() * 0.1;
+      const dist = 520 + rnd() * 160;
+      out.push({ x: Math.sin(a) * dist, z: cz + Math.cos(a) * dist, r: 70 + rnd() * 90, h: 60 + rnd() * 120 });
+    }
+    return out;
+  }, []);
+  const geo = useMemo(() => lumpy(new THREE.ConeGeometry(1, 1, 14, 6), 0.12, 3.2).translate(0, 0.5, 0), []);
+  const cap = useMemo(() => lumpy(new THREE.ConeGeometry(1, 1, 14, 2), 0.1, 3.2).translate(0, 0.5, 0), []);
+  useFrame(() => {
+    if (mat.current) mat.current.color.copy(day).lerp(night, world.current.night);
+    if (snow.current) snow.current.color.setScalar(1 - world.current.night * 0.75);
+  });
+  return (
+    <>
+      {peaks.map((p, i) => (
+        <group key={i} position={[p.x, -2, p.z]}>
+          <mesh geometry={geo} scale={[p.r, p.h, p.r]}>
+            <meshStandardMaterial ref={i === 0 ? mat : undefined} color="#8aa3b8" roughness={1} fog={false} flatShading />
+          </mesh>
+          {p.h > 140 && (
+            <mesh geometry={cap} scale={[p.r * 0.28, p.h * 0.28, p.r * 0.28]} position={[0, p.h * 0.725, 0]}>
+              <meshStandardMaterial ref={snow} color="#ffffff" roughness={0.6} fog={false} flatShading />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** Small flocks of birds gliding ahead of the tractor. */
+function Birds() {
+  const flocks = useRef<THREE.Group[]>([]);
+  const wings = useRef<THREE.Mesh[]>([]);
+  const { camera } = useThree();
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0.9, 0, -0.25, 0, 0, -0.45], 3));
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  useFrame((s) => {
+    const t = s.clock.elapsedTime;
+    flocks.current.forEach((f, i) => {
+      if (!f) return;
+      const loop = ((t * 3 + i * 40) % 160) - 80;
+      f.position.set(camera.position.x + loop * (i % 2 ? 1 : -1), 22 + i * 6 + Math.sin(t * 0.5 + i) * 2, camera.position.z + 60 + i * 25);
+      f.rotation.y = i % 2 ? Math.PI / 2 : -Math.PI / 2;
+    });
+    wings.current.forEach((w, i) => {
+      if (w) w.rotation.z = Math.sin(t * 9 + i * 1.3) * 0.6 * (i % 2 ? 1 : -1);
+    });
+  });
+  let wi = 0;
+  return (
+    <>
+      {[0, 1, 2].map((fi) => (
+        <group key={fi} ref={(g) => { if (g) flocks.current[fi] = g; }}>
+          {[0, 1, 2, 3, 4].map((b) => (
+            <group key={b} position={[-b * 1.6, (b % 2) * 0.6, (b - 2) * 1.4 * (b % 2 ? 1 : -1)]}>
+              {[1, -1].map((side) => {
+                const idx = wi++;
+                return (
+                  <mesh key={side} geometry={geo} scale={[side, 1, 1]} ref={(m) => { if (m) wings.current[idx] = m; }}>
+                    <meshBasicMaterial color="#1f2937" side={THREE.DoubleSide} />
+                  </mesh>
+                );
+              })}
+            </group>
+          ))}
+        </group>
+      ))}
+    </>
+  );
+}
+
+/* ================================================================== */
 /* Ground, hills, trees                                                */
 /* ================================================================== */
 function Land() {
@@ -236,59 +577,70 @@ function Land() {
   }, []);
   const hills = useMemo(() => {
     const out: { p: [number, number, number]; s: [number, number, number]; c: string }[] = [
-      { p: [-45, -1, -55], s: [38, 9, 18], c: "#6aa84f" },
-      { p: [5, -1, -70], s: [55, 12, 22], c: "#78b356" },
-      { p: [55, -1, -58], s: [40, 10, 18], c: "#6aa84f" },
+      { p: [-45, -1, -55], s: [38, 9, 18], c: "#b9dc9a" },
+      { p: [5, -1, -70], s: [55, 12, 22], c: "#c4e2a6" },
+      { p: [55, -1, -58], s: [40, 10, 18], c: "#b9dc9a" },
     ];
     const rnd = seededRandom(21);
     for (let z = 30; z < ROAD_END + 160; z += 60) {
       for (const side of [1, -1]) {
         const [x, , zz] = beside(Math.min(z, ROAD_END), side * (85 + rnd() * 40));
-        out.push({ p: [x, -1, zz + (z > ROAD_END ? z - ROAD_END : 0)], s: [30 + rnd() * 30, 7 + rnd() * 9, 22 + rnd() * 14], c: rnd() > 0.5 ? "#6aa84f" : "#7dbb5c" });
+        out.push({ p: [x, -1, zz + (z > ROAD_END ? z - ROAD_END : 0)], s: [30 + rnd() * 30, 7 + rnd() * 9, 22 + rnd() * 14], c: rnd() > 0.5 ? "#b9dc9a" : "#cfe7b3" });
       }
     }
-    out.push({ p: [roadX(ROAD_END), -1, ROAD_END + 120], s: [90, 18, 30], c: "#78b356" });
+    out.push({ p: [roadX(ROAD_END), -1, ROAD_END + 120], s: [90, 18, 30], c: "#c4e2a6" });
     return out;
   }, []);
 
   const trunks = useRef<THREE.InstancedMesh>(null);
   const crowns = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const m = new THREE.Object3D();
-    trees.forEach(([x, z, sc], i) => {
-      m.position.set(x, 1 * sc, z);
-      m.scale.setScalar(sc);
-      m.rotation.set(0, 0, 0);
-      m.updateMatrix();
-      trunks.current!.setMatrixAt(i, m.matrix);
-      m.position.set(x, 3 * sc, z);
-      m.rotation.set(0, i, 0);
-      m.updateMatrix();
-      crowns.current!.setMatrixAt(i, m.matrix);
+  const pines = useRef<THREE.InstancedMesh>(null);
+  const crownGeo = useMemo(() => crownGeometry(), []);
+  const pineGeo = useMemo(() => pineGeometry(), []);
+  const hillGeo = useMemo(() => lumpy(new THREE.IcosahedronGeometry(1, 4), 0.06, 2.5), []);
+  const split = useMemo(() => {
+    const rnd = seededRandom(17);
+    const leafy: Inst[] = [];
+    const pine: Inst[] = [];
+    const trunk: Inst[] = [];
+    const leaf = ["#3f7f2a", "#4a8a30", "#5a9435", "#367024", "#6b9a3a"].map((c) => new THREE.Color(c));
+    const dark = ["#24502a", "#2d5e30", "#1f4a2a"].map((c) => new THREE.Color(c));
+    trees.forEach(([x, z, sc]) => {
+      const r = rnd() * 6;
+      if (rnd() < 0.3) {
+        pine.push({ x, z, s: sc, sy: sc * (1 + rnd() * 0.4), r, c: dark[Math.floor(rnd() * dark.length)] });
+        trunk.push({ x, z, y: 0, s: sc * 0.7, sy: sc * 0.6, r });
+      } else {
+        leafy.push({ x, z, y: 3.1 * sc, s: sc, sy: sc * (0.85 + rnd() * 0.3), r, c: leaf[Math.floor(rnd() * leaf.length)] });
+        trunk.push({ x, z, y: 0, s: sc, sy: sc * 1.25, r });
+      }
     });
-    trunks.current!.instanceMatrix.needsUpdate = true;
-    crowns.current!.instanceMatrix.needsUpdate = true;
+    return { leafy, pine, trunk };
   }, [trees]);
+  useInst(trunks, split.trunk);
+  useInst(crowns, split.leafy);
+  useInst(pines, split.pine);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.16, 0.3, 2.4, 7).translate(0, 1.2, 0), []);
 
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, 200]} receiveShadow>
         <planeGeometry args={[1400, 1400]} />
-        <meshStandardMaterial color="#5f9e3c" roughness={1} />
+        <meshStandardMaterial map={grassTex([140, 140])} roughness={1} />
       </mesh>
       {hills.map((h, i) => (
-        <mesh key={i} position={h.p} scale={h.s} receiveShadow>
-          <icosahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color={h.c} flatShading roughness={1} />
+        <mesh key={i} geometry={hillGeo} position={h.p} scale={h.s} receiveShadow>
+          <meshStandardMaterial map={grassTex([6, 3])} color={h.c} roughness={1} />
         </mesh>
       ))}
-      <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow>
-        <cylinderGeometry args={[0.18, 0.28, 2, 6]} />
-        <meshStandardMaterial color="#6b4423" roughness={1} />
+      <instancedMesh ref={trunks} args={[trunkGeo, undefined, split.trunk.length]} castShadow>
+        <meshStandardMaterial map={barkTex()} roughness={1} />
       </instancedMesh>
-      <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow>
-        <icosahedronGeometry args={[1.5, 0]} />
-        <meshStandardMaterial color="#2f7d32" flatShading roughness={0.9} />
+      <instancedMesh ref={crowns} args={[crownGeo, undefined, split.leafy.length]} castShadow receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={pines} args={[pineGeo, undefined, split.pine.length]} castShadow receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.9} />
       </instancedMesh>
     </>
   );
@@ -390,6 +742,7 @@ function HeroField({ harvesterX }: { harvesterX: React.MutableRefObject<number> 
 /* ================================================================== */
 function ribbon(width: number, z0: number, z1: number, y: number, offset = 0) {
   const pos: number[] = [];
+  const uv: number[] = [];
   const idx: number[] = [];
   let n = 0;
   for (let z = z0; z <= z1; z += 2) {
@@ -399,6 +752,7 @@ function ribbon(width: number, z0: number, z1: number, y: number, offset = 0) {
     const nx = Math.cos(yaw) * (width / 2);
     const nz = -Math.sin(yaw) * (width / 2);
     pos.push(cx + nx, y, cz + nz, cx - nx, y, cz - nz);
+    uv.push(0, z / width, 1, z / width);
     if (n > 0) {
       const a = (n - 1) * 2;
       idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
@@ -407,14 +761,14 @@ function ribbon(width: number, z0: number, z1: number, y: number, offset = 0) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
 
 function Road() {
-  const road = useMemo(() => ribbon(6, 12, ROAD_END + 8, 0.03), []);
-  const tracks = useMemo(() => [ribbon(0.5, 12, ROAD_END + 8, 0.04, 1.2), ribbon(0.5, 12, ROAD_END + 8, 0.04, -1.2)], []);
+  const road = useMemo(() => ribbon(6, 12, ROAD_END + 8, 0.07), []);
   const verge = useMemo(() => ribbon(9, 12, ROAD_END + 8, 0.02), []);
   const posts = useRef<THREE.InstancedMesh>(null);
   const wheat = useRef<THREE.InstancedMesh>(null);
@@ -479,16 +833,11 @@ function Road() {
   return (
     <>
       <mesh geometry={verge} receiveShadow>
-        <meshStandardMaterial color="#8fbf5a" roughness={1} />
+        <meshStandardMaterial map={grassTex([1, 1])} color="#c9e6a6" roughness={1} />
       </mesh>
       <mesh geometry={road} receiveShadow>
-        <meshStandardMaterial color="#b08850" roughness={1} />
+        <meshStandardMaterial map={dirtTex([1, 1])} roughness={1} polygonOffset polygonOffsetFactor={-2} side={THREE.DoubleSide} />
       </mesh>
-      {tracks.map((t, i) => (
-        <mesh key={i} geometry={t} receiveShadow>
-          <meshStandardMaterial color="#8a6838" roughness={1} />
-        </mesh>
-      ))}
       <instancedMesh ref={posts} args={[undefined, undefined, fencePosts.length]} castShadow>
         <boxGeometry args={[0.2, 1.2, 0.2]} />
         <meshStandardMaterial color="#8a5a2b" roughness={1} />
@@ -1297,7 +1646,7 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
 export const JOURNEY = [
   { id: "college", z: STATIONS[0].z + 40, side: 1, icon: "🎓", sign: "ITM GIDA", year: "2021 – 2025", title: "ITM GIDA, Gorakhpur", line: "B.Tech CSE · where the journey started" },
   { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", sign: "Red Team · Airtel", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel", line: "OWASP Top 10 testing, recon & reports" },
-  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", sign: "Airtel", year: "Jun 2025 → now", title: "SOC Analyst · Airtel", line: "QRadar · 16 African OpCos · 30-min SLA" },
+  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", sign: "Airtel", year: "Jun 2025 → now", title: "SOC Analyst · Airtel", line: "QRadar · CrowdStrike Falcon · Cortex XSOAR" },
 ];
 
 /** Which stretch of road a z is on: 0 = before the first stop, 1 = farmhouse→seasons, … */
@@ -1937,7 +2286,10 @@ function Scene({ theme, drive }: { theme: "day" | "night"; drive: React.MutableR
       <HeroNetwork />
       <HeroTractor world={world} />
       <HeroHarvester x={harvesterX} />
+      <Mountains world={world} />
       <Road />
+      <Verge />
+      <Birds />
       <RoadsideNetwork />
       <Stations world={world} />
       <Journey world={world} />

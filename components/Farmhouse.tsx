@@ -4,7 +4,7 @@ import { profile } from "@/lib/data";
 import { useInView } from "./useInView";
 
 const ABILITIES = [
-  { icon: "📡", k: "Monitor", v: "QRadar alerts · 30-min SLA · 16 OpCos" },
+  { icon: "📡", k: "Monitor", v: "IBM QRadar alert triage & investigation" },
   { icon: "🔍", k: "Investigate", v: "Firewall, WAF, AD & EDR log correlation" },
   { icon: "🦅", k: "Hunt", v: "CrowdStrike Falcon Advanced Search" },
   { icon: "🤖", k: "Automate", v: "Cortex XSOAR playbooks in Python" },

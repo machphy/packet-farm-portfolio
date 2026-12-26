@@ -14,10 +14,10 @@ export const profile = {
     cve: "https://nvd.nist.gov/vuln/detail/CVE-2025-67485",
   },
   summary:
-    "SOC Analyst at Airtel. I monitor IBM QRadar alerts on a 30-minute SLA across 16 African OpCos, correlating PA Firewall, WAF, Active Directory, infrastructure and EDR logs to separate true positives from noise. I investigate endpoints with CrowdStrike Falcon and build Cortex XSOAR playbooks in Python to automate response. Before that I was a Red Team intern, and I found and fixed CVE-2025-67485.",
+    "SOC Analyst at Airtel. I monitor IBM QRadar alerts, correlating PA Firewall, WAF, Active Directory, infrastructure and EDR logs to separate true positives from noise. I investigate endpoints with CrowdStrike Falcon and build Cortex XSOAR playbooks in Python to automate response. Before that I was a Red Team intern, and I found and fixed CVE-2025-67485.",
   stats: [
-    { label: "African OpCos monitored", value: "16" },
-    { label: "Alert response SLA", value: "30m" },
+    { label: "Public GitHub repos", value: "80+" },
+    { label: "SOC tools in daily use", value: "5+" },
     { label: "CVE published (CVSS 5.3)", value: "1" },
     { label: "Tech events led", value: "20+" },
   ],
@@ -40,7 +40,7 @@ export const seasons: Season[] = [
     period: "Jun 2025 – Present",
     crop: "🌾",
     points: [
-      "SIEM monitoring & investigation: work IBM QRadar alerts within a 30-minute SLA across 16 African OpCos.",
+      "SIEM monitoring & investigation: triage and investigate IBM QRadar alerts end to end.",
       "Correlate PA Firewall, CWAF/WAF, infrastructure, Active Directory and EDR logs to confirm true positives and escalate incidents.",
       "Investigate CrowdStrike Falcon alerts with Advanced Search across hosts, servers and user activity.",
       "Design and maintain Cortex XSOAR playbooks in Python (UCD format) to automate response actions.",
@@ -92,7 +92,7 @@ export const seedPackets: SeedPacket[] = [
     color: "#f59e0b",
     skills: ["Security monitoring", "Incident investigation", "Incident escalation", "Incident response", "Severity-based prioritization", "IOC analysis", "Threat detection"],
     proof: [
-      "Work alerts on a 30-minute SLA across 16 African OpCos",
+      "Triage and investigate QRadar alerts end to end",
       "Escalate high-severity incidents to L2 with logs and investigation notes",
     ],
     grownAt: "Airtel SOC",
