@@ -29,8 +29,8 @@ export default function Seasons() {
       <div className="zone-head">
         <span className="zone-kicker">📅 ZONE 02 · SEASONS</span>
         <h2>Career road</h2>
-        <p className="zone-sub">Scroll and the tractor drives from sowing to harvest.</p>
       </div>
+        <p className="zone-sub">Scroll and the tractor drives from sowing to harvest.</p>
 
       <div className="road" aria-hidden>
         <div className="road-line" />

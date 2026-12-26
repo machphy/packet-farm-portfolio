@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 };
 
 // Set day/night before first paint to avoid a flash.
-const themeScript = `(function(){try{var t=localStorage.getItem('pf-theme');if(!t){var h=new Date().getHours();t=(h>=6&&h<18)?'day':'night';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='day';}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('pf-theme');if(!t){var h=new Date().getHours();t=(h>=6&&h<18)?'day':'night';}document.documentElement.dataset.theme=t;if(!sessionStorage.getItem('pf-gate')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('gate-pending');}catch(e){document.documentElement.dataset.theme='day';}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

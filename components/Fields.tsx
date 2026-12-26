@@ -12,8 +12,8 @@ export default function Fields() {
       <div className="zone-head">
         <span className="zone-kicker">🌱 ZONE 03 · FIELDS</span>
         <h2>Skill crops</h2>
-        <p className="zone-sub">Each plot is a skill tree. Taller crops mean more time in the field.</p>
       </div>
+        <p className="zone-sub">Each plot is a skill tree. Taller crops mean more time in the field.</p>
       <div className="plots">
         {skillFields.map((f, fi) => (
           <article key={f.name} className="card plot">

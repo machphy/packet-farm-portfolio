@@ -120,11 +120,11 @@ export default function NetworkLab() {
       <div className="zone-head">
         <span className="zone-kicker">🔌 ZONE 04 · NETWORK LAB (inside the windmill)</span>
         <h2>Watch a packet travel</h2>
-        <p className="zone-sub">Encapsulation down the stack, across the switch, and decapsulation back up. Every layer has a farm job.</p>
       </div>
+        <p className="zone-sub">Encapsulation down the stack, across the switch, and decapsulation back up. Every layer has a farm job.</p>
 
       <div className="lab-grid">
-        <article className="card osi-journey" data-no-osi>
+        <article className="card osi-journey">
           <div className="lab-controls">
             {(Object.keys(PROTOS) as Proto[]).map((p) => (
               <button key={p} className={`chip ${proto === p ? "on" : ""}`} onClick={() => setProto(p)}>
@@ -202,7 +202,7 @@ export default function NetworkLab() {
           </div>
         </article>
 
-        <article className="card switch-panel" data-no-osi>
+        <article className="card switch-panel">
           <h3>🔀 Core switch · SW-01</h3>
           <div className="ports">
             {leds.map((on, i) => (
@@ -241,7 +241,7 @@ export default function NetworkLab() {
           </div>
         </article>
 
-        <article className="card scan-panel" data-no-osi>
+        <article className="card scan-panel">
           <div className="scan-head">
             <h3>🎯 nmap -sS farm.local</h3>
             <button className="btn-game" onClick={runScan}>

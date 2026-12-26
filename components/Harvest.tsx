@@ -74,10 +74,10 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
       <div className="zone-head">
         <span className="zone-kicker">🌾 ZONE 05 · HARVEST (the silo)</span>
         <h2>Projects, harvested live from GitHub</h2>
+      </div>
         <p className="zone-sub">
           The featured crops show how data flows through each tool. Below that, every public repo is a hay bale. The list refreshes from github.com/machphy every hour.
         </p>
-      </div>
 
       <div className="harvest-run" aria-hidden>
         <span className="mini-harvester">🚜💨</span>
@@ -110,7 +110,7 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
         })}
       </div>
 
-      <div className="repo-tools" data-no-osi>
+      <div className="repo-tools">
         <input
           type="search"
           placeholder="🔎 search the silo…"

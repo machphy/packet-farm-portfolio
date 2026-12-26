@@ -23,7 +23,7 @@ const CABLE =
 const DIALOG = [
   "Welcome to Packet Farm! 🌾 I'm Rajeev, a SOC Analyst at Airtel Digital.",
   "Every crop row out there is an OSI layer. The tractor carries packets, and the windmill routes them.",
-  "Click anywhere on the page to drop a packet from Layer 7 down to Layer 1. Press ☀/🌙 to change the time of day.",
+  "Every building is clickable. Press ☀/🌙 to change the time of day, then scroll to walk through the farm.",
 ];
 
 function Tag({ x, y, text, href, w }: { x: number; y: number; text: string; href: string; w: number }) {

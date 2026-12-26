@@ -18,8 +18,8 @@ export default function Farmhouse() {
       <div className="zone-head">
         <span className="zone-kicker">🏠 ZONE 01 · FARMHOUSE</span>
         <h2>Player profile</h2>
-        <p className="zone-sub">The farmer who keeps the packets in line.</p>
       </div>
+        <p className="zone-sub">The farmer who keeps the packets in line.</p>
 
       <div className="house-grid">
         <article className="card char-card">
@@ -75,7 +75,7 @@ export default function Farmhouse() {
               </div>
             ))}
           </div>
-          <div className="terminal" data-no-osi>
+          <div className="terminal">
             <div className="term-bar">
               <i />
               <i />
