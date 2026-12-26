@@ -29,6 +29,14 @@ export default async function Home() {
         </span>
         <i>0 m</i>
       </div>
+      <div id="journey-pop" className="journey-pop" data-show="0" aria-hidden>
+        <span className="jp-icon">🎓</span>
+        <span className="jp-text">
+          <small>journey</small>
+          <b>ITM GIDA</b>
+          <p>where the journey started</p>
+        </span>
+      </div>
       <HUD repoCount={repos.length} stars={stars} />
       <main>
         <FarmScene />

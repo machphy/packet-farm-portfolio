@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, Sky, Sparkles, Stars } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /* ================================================================== */
 /* Shared state                                                        */
@@ -32,6 +33,8 @@ const TRACTOR_LANE = 5;
 
 const ROAD_START = 20;
 const STATION_GAP = 85;
+/** extra road after Seasons for the Red Team lab and the SOC tower */
+const CAREER_EXTRA = 45;
 export const STATIONS = [
   { id: "farmhouse", title: "01 · FARMHOUSE", sub: "player profile" },
   { id: "seasons", title: "02 · SEASONS", sub: "career road" },
@@ -39,7 +42,7 @@ export const STATIONS = [
   { id: "harvest", title: "04 · HARVEST", sub: "projects" },
   { id: "trophies", title: "05 · TROPHY SHED", sub: "achievements" },
   { id: "mailbox", title: "06 · MAILBOX", sub: "send a message" },
-].map((s, i) => ({ ...s, z: ROAD_START + 50 + i * STATION_GAP }));
+].map((s, i) => ({ ...s, z: ROAD_START + 50 + i * STATION_GAP + (i >= 2 ? CAREER_EXTRA : 0) }));
 const ROAD_END = STATIONS[STATIONS.length - 1].z + 45;
 
 /** The road winds gently left and right. */
@@ -428,8 +431,9 @@ function Road() {
     const rnd = seededRandom(5);
     for (let z = ROAD_START + 2; z < ROAD_END; z += 0.9) {
       const nearStation = STATIONS.some((s) => Math.abs(z - s.z) < 16);
+      const sg = STATIONS.filter((s) => s.z + 16 < z).length;
       for (const side of [1, -1]) {
-        if (nearStation) continue;
+        if (nearStation || (sg >= 1 && sg <= 3) || sg === 5) continue;
         const wheatSide = Math.floor(z / 60) % 2 === (side > 0 ? 0 : 1);
         for (let off = 6; off < 16; off += 0.95) {
           const [x, , zz] = beside(z, side * (off + rnd() * 0.4));
@@ -1288,6 +1292,457 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
 }
 
 /* ================================================================== */
+/* Rajeev's journey: landmark buildings beside the road                */
+/* ================================================================== */
+export const JOURNEY = [
+  { id: "college", z: STATIONS[0].z + 40, side: 1, icon: "🎓", year: "2021 – 2025", title: "ITM GIDA, Gorakhpur", line: "B.Tech CSE · where the journey started" },
+  { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel Digital", line: "OWASP Top 10 testing, recon & reports" },
+  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", year: "Jun 2025 → now", title: "SOC Analyst · Airtel Digital", line: "QRadar · 16 African OpCos · 30-min SLA" },
+];
+
+/** Which stretch of road a z is on: 0 = before the first stop, 1 = farmhouse→seasons, … */
+function segOf(z: number) {
+  return STATIONS.filter((s) => s.z + 16 < z).length;
+}
+
+type FacadeOpts = { cols: number; rows: number; wall: string; win: string; frame?: string; band?: string; text?: string; textColor?: string; stripes?: string };
+function facade(o: FacadeOpts) {
+  const W = 1024;
+  const H = 512;
+  const day = document.createElement("canvas");
+  const lit = document.createElement("canvas");
+  day.width = lit.width = W;
+  day.height = lit.height = H;
+  const a = day.getContext("2d")!;
+  const b = lit.getContext("2d")!;
+  a.fillStyle = o.wall;
+  a.fillRect(0, 0, W, H);
+  b.fillStyle = "#000";
+  b.fillRect(0, 0, W, H);
+  const top = o.text ? 90 : 20;
+  if (o.text) {
+    a.fillStyle = o.band ?? o.wall;
+    a.fillRect(0, 0, W, 80);
+    a.fillStyle = o.textColor ?? "#7f1d1d";
+    a.font = "bold 46px Inter, Arial, sans-serif";
+    a.textAlign = "center";
+    a.textBaseline = "middle";
+    a.fillText(o.text, W / 2, 42);
+    b.fillStyle = o.textColor ?? "#fff";
+    b.font = a.font;
+    b.textAlign = "center";
+    b.textBaseline = "middle";
+    b.fillText(o.text, W / 2, 42);
+  }
+  const cw = W / o.cols;
+  const rh = (H - top - 10) / o.rows;
+  const rnd = seededRandom(o.cols * 31 + o.rows);
+  for (let r = 0; r < o.rows; r++)
+    for (let c = 0; c < o.cols; c++) {
+      const x = c * cw + cw * 0.18;
+      const y = top + r * rh + rh * 0.2;
+      if (o.frame) {
+        a.fillStyle = o.frame;
+        a.fillRect(x - 5, y - 5, cw * 0.64 + 10, rh * 0.6 + 10);
+      }
+      a.fillStyle = o.win;
+      a.fillRect(x, y, cw * 0.64, rh * 0.6);
+      if (rnd() > 0.35) {
+        b.fillStyle = rnd() > 0.5 ? "#ffd98a" : "#fff1c9";
+        b.fillRect(x, y, cw * 0.64, rh * 0.6);
+      }
+    }
+  if (o.stripes) {
+    a.fillStyle = o.stripes;
+    for (const sx of [0.3, 0.7]) a.fillRect(W * sx - 14, top, 28, H - top);
+  }
+  const t1 = new THREE.CanvasTexture(day);
+  const t2 = new THREE.CanvasTexture(lit);
+  t1.colorSpace = t2.colorSpace = THREE.SRGBColorSpace;
+  t1.anisotropy = t2.anisotropy = 4;
+  return [t1, t2] as const;
+}
+
+/** A box whose front/back/sides show a facade texture and glow at night. */
+function Block({ size, position, opts, world, roof = "#d6d3d1" }: { size: [number, number, number]; position: [number, number, number]; opts: FacadeOpts; world: React.MutableRefObject<World>; roof?: string }) {
+  const mats = useMemo(() => {
+    const [map, glow] = facade(opts);
+    const side = new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0, roughness: 0.8 });
+    const top = new THREE.MeshStandardMaterial({ color: roof, roughness: 1 });
+    return [side, side, top, top, side, side];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useFrame(() => {
+    (mats[0] as THREE.MeshStandardMaterial).emissiveIntensity = world.current.night * 1.1;
+  });
+  return (
+    <mesh position={[position[0], position[1] + size[1] / 2, position[2]]} material={mats} castShadow receiveShadow>
+      <boxGeometry args={size} />
+    </mesh>
+  );
+}
+
+function Glow({ size, position, color, world, min = 0.4 }: { size: [number, number, number]; position: [number, number, number]; color: string; world: React.MutableRefObject<World>; min?: number }) {
+  const m = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame((s) => {
+    if (m.current) m.current.emissiveIntensity = min + world.current.night * 2 + Math.sin(s.clock.elapsedTime * 2) * 0.15;
+  });
+  return (
+    <mesh position={position}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial ref={m} color={color} emissive={color} emissiveIntensity={1} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** A milestone post at the road edge: big year + title. */
+function MileSign({ year, title, icon }: { year: string; title: string; icon: string }) {
+  return (
+    <group>
+      {[-1.4, 1.4].map((x) => (
+        <mesh key={x} position={[x, 1.3, 0]} castShadow>
+          <boxGeometry args={[0.22, 2.6, 0.22]} />
+          <meshStandardMaterial color="#6b4423" />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.5, 0]} castShadow>
+        <boxGeometry args={[3.6, 1.5, 0.16]} />
+        <meshStandardMaterial color="#8a5a2b" />
+      </mesh>
+      <Html transform position={[0, 2.5, 0.1]} distanceFactor={4.2} zIndexRange={[10, 0]} className="mile3d">
+        <span>{icon}</span>
+        <b>{year}</b>
+        <i>{title}</i>
+      </Html>
+    </group>
+  );
+}
+
+function Billboard({ url, width, height }: { url: string; width: number; height: number }) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    const t = new THREE.TextureLoader().load(url, (tt) => {
+      tt.colorSpace = THREE.SRGBColorSpace;
+      setTex(tt);
+    });
+    return () => t.dispose();
+  }, [url]);
+  return (
+    <group>
+      {[-width / 2 + 0.4, width / 2 - 0.4].map((x) => (
+        <mesh key={x} position={[x, 1.6, -0.1]} castShadow>
+          <boxGeometry args={[0.25, 3.2, 0.25]} />
+          <meshStandardMaterial color="#374151" />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.2 + height / 2, -0.12]} castShadow>
+        <boxGeometry args={[width + 0.4, height + 0.4, 0.15]} />
+        <meshStandardMaterial color="#7f1d1d" />
+      </mesh>
+      <mesh position={[0, 3.2 + height / 2, 0]}>
+        <planeGeometry args={[width, height]} />
+        {tex ? <meshBasicMaterial map={tex} toneMapped={false} /> : <meshStandardMaterial color="#e5e7eb" />}
+      </mesh>
+    </group>
+  );
+}
+
+function College({ world }: { world: React.MutableRefObject<World> }) {
+  return (
+    <group>
+      {/* lawn + path */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 9]} receiveShadow>
+        <planeGeometry args={[40, 16]} />
+        <meshStandardMaterial color="#5fb53a" roughness={1} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[2, 0.04, 10]} receiveShadow>
+        <planeGeometry args={[3, 20]} />
+        <meshStandardMaterial color="#cfc6b4" roughness={1} />
+      </mesh>
+      <Block world={world} size={[24, 10, 8]} position={[2, 0, 0]} opts={{ cols: 9, rows: 4, wall: "#f4f1ea", win: "#3b4252", frame: "#9f1d2b", band: "#f4f1ea", text: "INSTITUTE OF TECHNOLOGY AND MANAGEMENT GORAKHPUR", textColor: "#1f2a5a", stripes: "#9f1d2b" }} />
+      <Block world={world} size={[9, 7.5, 11]} position={[-14, 0, 1.5]} opts={{ cols: 4, rows: 3, wall: "#ece7dc", win: "#3b4252", frame: "#9f1d2b" }} />
+      {/* red entrance portico */}
+      <mesh position={[2, 2, 4.6]} castShadow>
+        <boxGeometry args={[6, 0.5, 1.6]} />
+        <meshStandardMaterial color="#9f1d2b" />
+      </mesh>
+      {[-0.6, 4.6].map((x) => (
+        <mesh key={x} position={[x, 1, 5.1]} castShadow>
+          <boxGeometry args={[0.4, 2, 0.4]} />
+          <meshStandardMaterial color="#9f1d2b" />
+        </mesh>
+      ))}
+      {/* hedges + small trees on the lawn */}
+      {[-14, -8, 8, 13].map((x) => (
+        <mesh key={x} position={[x, 0.5, 8]} castShadow>
+          <boxGeometry args={[4.5, 1, 1.2]} />
+          <meshStandardMaterial color="#2f7d32" roughness={1} />
+        </mesh>
+      ))}
+      {[-17, -11, 16].map((x) => (
+        <group key={x} position={[x, 0, 13]}>
+          <mesh position={[0, 1, 0]}>
+            <cylinderGeometry args={[0.18, 0.22, 2, 6]} />
+            <meshStandardMaterial color="#6b4423" />
+          </mesh>
+          <mesh position={[0, 2.6, 0]} castShadow>
+            <coneGeometry args={[1.3, 2.8, 7]} />
+            <meshStandardMaterial color="#2e7d32" roughness={1} flatShading />
+          </mesh>
+        </group>
+      ))}
+      {/* photo hoarding facing the road */}
+      <group position={[-6, 0, 15]} rotation-y={-0.15}>
+        <Billboard url="/journey/itm-gorakhpur.jpg" width={8.9} height={4} />
+      </group>
+      <Label text="🎓 ITM GIDA · B.TECH CSE · 2021–25" href="#seasons" position={[2, 12.5, 0]} />
+    </group>
+  );
+}
+
+function RedTeamLab({ world }: { world: React.MutableRefObject<World> }) {
+  const dish = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (dish.current) dish.current.rotation.y += dt * 0.8;
+  });
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 6]} receiveShadow>
+        <planeGeometry args={[26, 16]} />
+        <meshStandardMaterial color="#6b7280" roughness={1} />
+      </mesh>
+      <Block world={world} size={[15, 7, 9]} position={[0, 0, 0]} roof="#374151" opts={{ cols: 6, rows: 2, wall: "#2b2f36", win: "#7f1d1d", frame: "#111827", band: "#111827", text: "RED TEAM LAB", textColor: "#ef4444" }} />
+      <Glow size={[15.2, 0.25, 9.2]} position={[0, 7.1, 0]} color="#ef4444" world={world} />
+      <Glow size={[0.2, 6.6, 0.2]} position={[-7.55, 3.5, 4.55]} color="#ef4444" world={world} />
+      <Glow size={[0.2, 6.6, 0.2]} position={[7.55, 3.5, 4.55]} color="#ef4444" world={world} />
+      <group ref={dish} position={[4, 7.2, -1]}>
+        <mesh position={[0, 0.6, 0]}>
+          <cylinderGeometry args={[0.1, 0.1, 1.2, 6]} />
+          <meshStandardMaterial color="#9ca3af" />
+        </mesh>
+        <mesh position={[0, 1.4, 0.3]} rotation-x={-0.9}>
+          <coneGeometry args={[1.1, 0.5, 16, 1, true]} />
+          <meshStandardMaterial color="#e5e7eb" side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      <mesh position={[-4, 9, -2]}>
+        <cylinderGeometry args={[0.07, 0.07, 4, 6]} />
+        <meshStandardMaterial color="#9ca3af" />
+      </mesh>
+      <Glow size={[0.3, 0.3, 0.3]} position={[-4, 11.1, -2]} color="#ef4444" world={world} min={1} />
+      <Label text="🛡️ RED TEAM INTERN · AIRTEL DIGITAL · 2024–25" href="#seasons" position={[0, 9.8, 0]} />
+    </group>
+  );
+}
+
+function SocTower({ world }: { world: React.MutableRefObject<World> }) {
+  const ring = useRef<THREE.Group>(null);
+  useFrame((s) => {
+    if (ring.current) ring.current.rotation.y = s.clock.elapsedTime * 0.5;
+  });
+  const glass = { cols: 7, rows: 9, wall: "#cbd5e1", win: "#1e3a5f", frame: "#94a3b8" };
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 8]} receiveShadow>
+        <planeGeometry args={[34, 18]} />
+        <meshStandardMaterial color="#9ca3af" roughness={1} />
+      </mesh>
+      <Block world={world} size={[22, 6, 13]} position={[0, 0, 0]} opts={{ cols: 10, rows: 2, wall: "#e2e8f0", win: "#1e3a5f", frame: "#94a3b8", band: "#dc2626", text: "SECURITY OPERATIONS CENTER · 24×7", textColor: "#ffffff" }} />
+      <Block world={world} size={[11, 22, 10]} position={[-3, 6, -1]} opts={glass} roof="#64748b" />
+      <Glow size={[11.2, 1, 10.2]} position={[-3, 27.6, -1]} color="#dc2626" world={world} min={0.6} />
+      {/* rooftop antenna with a spinning packet ring */}
+      <mesh position={[-3, 31, -1]}>
+        <cylinderGeometry args={[0.1, 0.15, 5, 6]} />
+        <meshStandardMaterial color="#cbd5e1" />
+      </mesh>
+      <group ref={ring} position={[-3, 31.5, -1]}>
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} position={[Math.cos((i * Math.PI) / 2) * 1.6, 0, Math.sin((i * Math.PI) / 2) * 1.6]}>
+            <boxGeometry args={[0.4, 0.4, 0.4]} />
+            <meshStandardMaterial color={["#22d3ee", "#a3e635", "#facc15", "#f472b6"][i]} emissive={["#22d3ee", "#a3e635", "#facc15", "#f472b6"][i]} emissiveIntensity={1.2} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+      {/* satellite dishes */}
+      {[5, 8].map((x) => (
+        <mesh key={x} position={[x, 6.9, -3]} rotation-x={-0.8}>
+          <coneGeometry args={[0.9, 0.4, 16, 1, true]} />
+          <meshStandardMaterial color="#f8fafc" side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {/* flag poles at the entrance */}
+      {[6, 8, 10].map((x, i) => (
+        <group key={x} position={[x, 0, 9]}>
+          <mesh position={[0, 2.5, 0]}>
+            <cylinderGeometry args={[0.06, 0.06, 5, 6]} />
+            <meshStandardMaterial color="#e5e7eb" />
+          </mesh>
+          <mesh position={[0.6, 4.5, 0]}>
+            <boxGeometry args={[1.2, 0.7, 0.04]} />
+            <meshStandardMaterial color={["#dc2626", "#f8fafc", "#16a34a"][i]} />
+          </mesh>
+        </group>
+      ))}
+      <Label text="📡 SOC ANALYST · AIRTEL DIGITAL · JUN 2025 →" href="#seasons" position={[-3, 34.5, -1]} />
+    </group>
+  );
+}
+
+function Journey({ world }: { world: React.MutableRefObject<World> }) {
+  const Building = { college: College, redteam: RedTeamLab, airtel: SocTower } as const;
+  return (
+    <>
+      {JOURNEY.map((j) => {
+        const B = Building[j.id as keyof typeof Building];
+        return (
+          <group key={j.id}>
+            <AtStation z={j.z}>
+              <group position={[j.side * 24, 0, 0]} rotation-y={(-j.side * Math.PI) / 2}>
+                <B world={world} />
+              </group>
+            </AtStation>
+            <AtStation z={j.z - 16}>
+              <group position={[j.side * 6.4, 0, 0]} rotation-y={Math.PI + j.side * 0.35}>
+                <MileSign year={j.year} title={j.title} icon={j.icon} />
+              </group>
+            </AtStation>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+/* ================================================================== */
+/* Each stretch of road gets its own landscape                         */
+/* ================================================================== */
+function Biomes({ world }: { world: React.MutableRefObject<World> }) {
+  const hedge = useRef<THREE.InstancedMesh>(null);
+  const pole = useRef<THREE.InstancedMesh>(null);
+  const lamp = useRef<THREE.InstancedMesh>(null);
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const crown = useRef<THREE.InstancedMesh>(null);
+  const fruit = useRef<THREE.InstancedMesh>(null);
+  const stem = useRef<THREE.InstancedMesh>(null);
+  const head = useRef<THREE.InstancedMesh>(null);
+  const lampMat = useRef<THREE.MeshStandardMaterial>(null);
+
+  const d = useMemo(() => {
+    const hedges: Stalk[] = [];
+    const lamps: Stalk[] = [];
+    const trees: Stalk[] = [];
+    const fruits: Stalk[] = [];
+    const flowers: Stalk[] = [];
+    const rnd = seededRandom(21);
+    const clear = (z: number) => STATIONS.some((s) => Math.abs(z - s.z) < 16);
+    for (let z = ROAD_START + 4; z < ROAD_END; z += 1) {
+      if (clear(z)) continue;
+      const sg = segOf(z);
+      for (const side of [1, -1]) {
+        if (sg === 1 || sg === 2) {
+          // campus / city: trimmed hedges and street lamps
+          const [x, , zz] = beside(z, side * 6.2);
+          hedges.push({ x, z: zz, s: 1, r: roadYaw(z) });
+          if (Math.round(z) % 12 === 0) {
+            const [lx, , lz] = beside(z, side * 5.3);
+            lamps.push({ x: lx, z: lz, s: 1, r: 0 });
+          }
+        } else if (sg === 3 && Math.round(z) % 4 === 0) {
+          // orchard
+          for (let off = 8; off <= 24; off += 4) {
+            const [x, , zz] = beside(z + rnd() * 0.6, side * off);
+            const s = 0.85 + rnd() * 0.4;
+            trees.push({ x, z: zz, s, r: rnd() * 6 });
+            fruits.push({ x, z: zz, s, r: rnd() * 6 });
+          }
+        } else if (sg === 5) {
+          // sunflower fields
+          for (let off = 6.2; off < 15; off += 1.1) {
+            const [x, , zz] = beside(z + rnd() * 0.5, side * (off + rnd() * 0.3));
+            flowers.push({ x, z: zz, s: 0.85 + rnd() * 0.35, r: roadYaw(z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.6 });
+          }
+        }
+      }
+    }
+    return { hedges, lamps, trees, fruits, flowers };
+  }, []);
+  useInstances(hedge, d.hedges);
+  useInstances(pole, d.lamps);
+  useInstances(lamp, d.lamps);
+  useInstances(trunk, d.trees);
+  useInstances(crown, d.trees);
+  useInstances(fruit, d.fruits);
+  useInstances(stem, d.flowers);
+  useInstances(head, d.flowers);
+
+  const geo = useMemo(
+    () => ({
+      hedge: new THREE.BoxGeometry(1.05, 0.9, 1).translate(0, 0.45, 0),
+      pole: new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0),
+      lamp: new THREE.BoxGeometry(0.5, 0.22, 0.5).translate(0, 3.65, 0),
+      trunk: new THREE.CylinderGeometry(0.15, 0.2, 1.4, 6).translate(0, 0.7, 0),
+      crown: new THREE.IcosahedronGeometry(1.3, 0).translate(0, 2.3, 0),
+      fruit: (() => {
+        const g = new THREE.BufferGeometry();
+        const parts = [
+          [0.9, 2.4, 0.5],
+          [-0.7, 2.0, 0.8],
+          [0.2, 2.9, -0.9],
+          [-0.8, 2.6, -0.5],
+          [0.6, 1.8, -0.7],
+        ].map(([x, y, z]) => new THREE.SphereGeometry(0.16, 6, 5).translate(x, y, z));
+        return mergeGeometries(parts) ?? g;
+      })(),
+      stem: new THREE.CylinderGeometry(0.04, 0.05, 1.6, 4).translate(0, 0.8, 0),
+      head: new THREE.CylinderGeometry(0.32, 0.32, 0.1, 10).rotateZ(Math.PI / 2).translate(0, 1.65, 0),
+    }),
+    [],
+  );
+  useFrame(() => {
+    if (lampMat.current) lampMat.current.emissiveIntensity = 0.2 + world.current.night * 3;
+  });
+
+  const pond = beside(STATIONS[4].z + 45, -24);
+  return (
+    <>
+      <instancedMesh ref={hedge} args={[geo.hedge, undefined, d.hedges.length]} castShadow receiveShadow>
+        <meshStandardMaterial color="#2f7d32" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={pole} args={[geo.pole, undefined, d.lamps.length]} castShadow>
+        <meshStandardMaterial color="#374151" />
+      </instancedMesh>
+      <instancedMesh ref={lamp} args={[geo.lamp, undefined, d.lamps.length]}>
+        <meshStandardMaterial ref={lampMat} color="#fff3c4" emissive="#ffd27a" toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={trunk} args={[geo.trunk, undefined, d.trees.length]} castShadow>
+        <meshStandardMaterial color="#6b4423" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={crown} args={[geo.crown, undefined, d.trees.length]} castShadow receiveShadow>
+        <meshStandardMaterial color="#3f8f3a" roughness={1} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={fruit} args={[geo.fruit, undefined, d.fruits.length]}>
+        <meshStandardMaterial color="#e53935" roughness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={stem} args={[geo.stem, undefined, d.flowers.length]}>
+        <meshStandardMaterial color="#4d7c0f" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={head} args={[geo.head, undefined, d.flowers.length]} castShadow>
+        <meshStandardMaterial color="#facc15" roughness={0.8} />
+      </instancedMesh>
+      {/* pond with a jetty on the sunflower stretch */}
+      <mesh rotation-x={-Math.PI / 2} position={[pond[0], 0.05, pond[2]]}>
+        <circleGeometry args={[9, 32]} />
+        <meshStandardMaterial color="#3b82c4" roughness={0.15} metalness={0.4} />
+      </mesh>
+      <mesh position={[pond[0] + 6, 0.25, pond[2]]}>
+        <boxGeometry args={[6, 0.2, 1.4]} />
+        <meshStandardMaterial color="#8a5a2b" />
+      </mesh>
+    </>
+  );
+}
+
+/* ================================================================== */
 /* The driver's view: hood + steering wheel fixed to the camera        */
 /* ================================================================== */
 function DriverCab({ drive }: { drive: React.MutableRefObject<Drive> }) {
@@ -1333,6 +1788,8 @@ function CameraRig({ drive }: { drive: React.MutableRefObject<Drive> }) {
   const dir = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
   const smoothPtr = useRef({ x: 0, y: 0 });
+  const focusSm = useRef({ w: 0, yaw: 0 });
+  const baseFov = useRef(0);
   useFrame((s, dt) => {
     const d = drive.current;
     const k = Math.min(1, dt * 3);
@@ -1356,7 +1813,29 @@ function CameraRig({ drive }: { drive: React.MutableRefObject<Drive> }) {
     s.camera.position.set(THREE.MathUtils.lerp(ox, dx, b), THREE.MathUtils.lerp(oy, dy, b), THREE.MathUtils.lerp(oz, z, b));
 
     const overviewYaw = Math.PI; // looking back at the farm (-z)
-    const driveYaw = roadYaw(z + 10) - smoothPtr.current.x * 0.35;
+    // glide the view toward the journey building being passed
+    let focus = 0;
+    let fyaw = focusSm.current.yaw;
+    for (const j of JOURNEY) {
+      const w = Math.max(0, 1 - Math.abs(z - (j.z - 9)) / 24);
+      if (w > focus) {
+        focus = w;
+        const [lx, , lz] = beside(j.z, j.side * 22);
+        fyaw = Math.atan2(lx - dx, lz - z);
+      }
+    }
+    const f = focusSm.current;
+    f.w += (focus * b - f.w) * Math.min(1, dt * 2);
+    f.yaw += (fyaw - f.yaw) * Math.min(1, dt * 3);
+    const fw = f.w * f.w * (3 - 2 * f.w);
+    const driveYaw = THREE.MathUtils.lerp(roadYaw(z + 10), f.yaw, fw * 0.6) - smoothPtr.current.x * 0.35;
+    const cam = s.camera as THREE.PerspectiveCamera;
+    if (!baseFov.current) baseFov.current = cam.fov;
+    const fov = baseFov.current - fw * 7;
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
     const yaw = THREE.MathUtils.lerp(overviewYaw, driveYaw, b);
     const pitch = THREE.MathUtils.lerp(-0.2, -0.05 + smoothPtr.current.y * 0.08, b);
     dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -1416,6 +1895,18 @@ function useScrollDrive(drive: React.MutableRefObject<Drive>, enabled: boolean) 
         hud.querySelector("i")!.textContent = meters < 12 ? "🅿️" : `${meters} m`;
         hud.querySelector("small")!.textContent = `odometer ${(Math.max(0, z - ROAD_START) * 2 / 1000).toFixed(2)} km`;
       }
+      const pop = document.getElementById("journey-pop");
+      if (pop) {
+        const j = JOURNEY.find((jj) => z > jj.z - 26 && z < jj.z + 8);
+        pop.dataset.show = j && drive.current.targetBlend > 0.9 ? "1" : "0";
+        if (j && pop.dataset.id !== j.id) {
+          pop.dataset.id = j.id;
+          pop.querySelector(".jp-icon")!.textContent = j.icon;
+          pop.querySelector("small")!.textContent = `${j.year} · journey`;
+          pop.querySelector("b")!.textContent = j.title;
+          pop.querySelector("p")!.textContent = j.line;
+        }
+      }
     };
     compute();
     const ro = new ResizeObserver(compute);
@@ -1449,6 +1940,8 @@ function Scene({ theme, drive }: { theme: "day" | "night"; drive: React.MutableR
       <Road />
       <RoadsideNetwork />
       <Stations world={world} />
+      <Journey world={world} />
+      <Biomes world={world} />
       <Windmill position={beside(STATIONS[3].z + 40, 22)} rotation={Math.PI / 2} />
       <Windmill position={beside(STATIONS[4].z + 40, -24)} rotation={-Math.PI / 2} />
       <Clouds />
