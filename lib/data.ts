@@ -4,7 +4,7 @@ export const profile = {
   title: "SOC Analyst · Incident Response · Threat Detection",
   tagline: "I professionally overthink computers.",
   location: "Bengaluru, India",
-  company: "Airtel Digital",
+  company: "Airtel",
   email: "rajeevsharmamachphy@gmail.com",
   links: {
     github: "https://github.com/machphy",
@@ -14,7 +14,7 @@ export const profile = {
     cve: "https://nvd.nist.gov/vuln/detail/CVE-2025-67485",
   },
   summary:
-    "SOC Analyst at Airtel Digital. I monitor IBM QRadar alerts on a 30-minute SLA across 16 African OpCos, correlating PA Firewall, WAF, Active Directory, infrastructure and EDR logs to separate true positives from noise. I investigate endpoints with CrowdStrike Falcon and build Cortex XSOAR playbooks in Python to automate response. Before that I was a Red Team intern, and I found and fixed CVE-2025-67485.",
+    "SOC Analyst at Airtel. I monitor IBM QRadar alerts on a 30-minute SLA across 16 African OpCos, correlating PA Firewall, WAF, Active Directory, infrastructure and EDR logs to separate true positives from noise. I investigate endpoints with CrowdStrike Falcon and build Cortex XSOAR playbooks in Python to automate response. Before that I was a Red Team intern, and I found and fixed CVE-2025-67485.",
   stats: [
     { label: "African OpCos monitored", value: "16" },
     { label: "Alert response SLA", value: "30m" },
@@ -36,7 +36,7 @@ export const seasons: Season[] = [
   {
     season: "Season 3 · Harvest",
     role: "Security Operations Center Analyst",
-    org: "Airtel Digital",
+    org: "Airtel",
     period: "Jun 2025 – Present",
     crop: "🌾",
     points: [
@@ -50,7 +50,7 @@ export const seasons: Season[] = [
   {
     season: "Season 2 · Growing",
     role: "Cyber Security Intern (Red Team)",
-    org: "Airtel Digital, Gurugram",
+    org: "Airtel, Gurugram",
     period: "Nov 2024 – Feb 2025",
     crop: "🌱",
     points: [
@@ -95,7 +95,7 @@ export const seedPackets: SeedPacket[] = [
       "Work alerts on a 30-minute SLA across 16 African OpCos",
       "Escalate high-severity incidents to L2 with logs and investigation notes",
     ],
-    grownAt: "Airtel Digital SOC",
+    grownAt: "Airtel SOC",
   },
   {
     name: "SIEM & Log Analysis",
@@ -107,7 +107,7 @@ export const seedPackets: SeedPacket[] = [
       "Correlate PA Firewall, CWAF/WAF, AD, infrastructure and EDR events",
       "Separate true positives from noise before escalating",
     ],
-    grownAt: "Airtel Digital SOC",
+    grownAt: "Airtel SOC",
   },
   {
     name: "EDR, NDR & SOAR",
@@ -119,7 +119,7 @@ export const seedPackets: SeedPacket[] = [
       "Hunt endpoint activity with Falcon Advanced Search",
       "Build XSOAR playbooks in Python (UCD format) to automate response",
     ],
-    grownAt: "Airtel Digital SOC",
+    grownAt: "Airtel SOC",
   },
   {
     name: "Security Testing",
@@ -251,7 +251,7 @@ export const trophies = [
   {
     icon: "🚀",
     title: "Intern → Analyst",
-    text: "Promoted from Red Team intern to full-time Security Analyst at Airtel Digital.",
+    text: "Promoted from Red Team intern to full-time Security Analyst at Airtel.",
   },
   {
     icon: "🪟",

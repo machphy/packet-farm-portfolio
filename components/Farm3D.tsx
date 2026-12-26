@@ -1296,8 +1296,8 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
 /* ================================================================== */
 export const JOURNEY = [
   { id: "college", z: STATIONS[0].z + 40, side: 1, icon: "🎓", year: "2021 – 2025", title: "ITM GIDA, Gorakhpur", line: "B.Tech CSE · where the journey started" },
-  { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel Digital", line: "OWASP Top 10 testing, recon & reports" },
-  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", year: "Jun 2025 → now", title: "SOC Analyst · Airtel Digital", line: "QRadar · 16 African OpCos · 30-min SLA" },
+  { id: "redteam", z: STATIONS[1].z + 38, side: -1, icon: "🛡️", year: "Nov 2024 – Feb 2025", title: "Red Team Intern · Airtel", line: "OWASP Top 10 testing, recon & reports" },
+  { id: "airtel", z: STATIONS[1].z + 82, side: 1, icon: "📡", year: "Jun 2025 → now", title: "SOC Analyst · Airtel", line: "QRadar · 16 African OpCos · 30-min SLA" },
 ];
 
 /** Which stretch of road a z is on: 0 = before the first stop, 1 = farmhouse→seasons, … */
@@ -1530,7 +1530,7 @@ function RedTeamLab({ world }: { world: React.MutableRefObject<World> }) {
         <meshStandardMaterial color="#9ca3af" />
       </mesh>
       <Glow size={[0.3, 0.3, 0.3]} position={[-4, 11.1, -2]} color="#ef4444" world={world} min={1} />
-      <Label text="🛡️ RED TEAM INTERN · AIRTEL DIGITAL · 2024–25" href="#seasons" position={[0, 9.8, 0]} />
+      <Label text="🛡️ RED TEAM INTERN · AIRTEL · 2024–25" href="#seasons" position={[0, 9.8, 0]} />
     </group>
   );
 }
@@ -1583,7 +1583,7 @@ function SocTower({ world }: { world: React.MutableRefObject<World> }) {
           </mesh>
         </group>
       ))}
-      <Label text="📡 SOC ANALYST · AIRTEL DIGITAL · JUN 2025 →" href="#seasons" position={[-3, 34.5, -1]} />
+      <Label text="📡 SOC ANALYST · AIRTEL · JUN 2025 →" href="#seasons" position={[-3, 34.5, -1]} />
     </group>
   );
 }

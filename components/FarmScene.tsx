@@ -21,7 +21,7 @@ const CABLE =
   "M310 452 C 380 400, 440 400, 500 410 S 650 470, 800 468 S 960 410, 1040 412 S 1240 420, 1320 432";
 
 const DIALOG = [
-  "Welcome to Packet Farm! 🌾 I'm Rajeev, a SOC Analyst at Airtel Digital.",
+  "Welcome to Packet Farm! 🌾 I'm Rajeev, a SOC Analyst at Airtel.",
   "Every crop row out there is an OSI layer. The tractor carries packets, and the windmill routes them.",
   "Every building is clickable. Press ☀/🌙 to change the time of day, then scroll to walk through the farm.",
 ];
