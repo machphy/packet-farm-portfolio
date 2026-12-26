@@ -8,7 +8,7 @@ export default function Trophies() {
   return (
     <section id="trophies" ref={ref} className={`zone zone-trophies ${inView ? "in" : ""}`}>
       <div className="zone-head">
-        <span className="zone-kicker">🏆 ZONE 06 · TROPHY SHED</span>
+        <span className="zone-kicker">🏆 ZONE 05 · TROPHY SHED</span>
         <h2>Achievements unlocked</h2>
       </div>
       <div className="shelf">

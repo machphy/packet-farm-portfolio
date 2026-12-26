@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 const NAV = [
   { href: "#farmhouse", label: "Farmhouse", icon: "🏠" },
   { href: "#seasons", label: "Seasons", icon: "📅" },
-  { href: "#fields", label: "Fields", icon: "🌱" },
-  { href: "#lab", label: "Network Lab", icon: "🔌" },
+  { href: "#skills", label: "Skills", icon: "🌱" },
   { href: "#harvest", label: "Harvest", icon: "🌾" },
   { href: "#trophies", label: "Trophies", icon: "🏆" },
   { href: "#mailbox", label: "Mailbox", icon: "✉️" },

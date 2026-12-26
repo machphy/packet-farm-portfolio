@@ -72,7 +72,7 @@ export default function Harvest({ repos }: { repos: Repo[] }) {
   return (
     <section id="harvest" ref={ref} className={`zone zone-harvest ${inView ? "in" : ""}`}>
       <div className="zone-head">
-        <span className="zone-kicker">🌾 ZONE 05 · HARVEST (the silo)</span>
+        <span className="zone-kicker">🌾 ZONE 04 · HARVEST (the silo)</span>
         <h2>Projects, harvested live from GitHub</h2>
       </div>
         <p className="zone-sub">

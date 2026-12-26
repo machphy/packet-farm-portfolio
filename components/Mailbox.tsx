@@ -120,7 +120,7 @@ export default function Mailbox() {
   return (
     <section id="mailbox" className="zone zone-mail">
       <div className="zone-head">
-        <span className="zone-kicker">✉️ ZONE 07 · MAILBOX AT THE GATE</span>
+        <span className="zone-kicker">✉️ ZONE 06 · MAILBOX AT THE GATE</span>
         <h2>Send me a message</h2>
       </div>
       <p className="zone-sub">

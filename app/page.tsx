@@ -5,8 +5,7 @@ import SecurityGate from "@/components/SecurityGate";
 import FarmLife from "@/components/FarmLife";
 import Farmhouse from "@/components/Farmhouse";
 import Seasons from "@/components/Seasons";
-import Fields from "@/components/Fields";
-import NetworkLab from "@/components/NetworkLab";
+import SeedStore from "@/components/SeedStore";
 import Harvest from "@/components/Harvest";
 import Trophies from "@/components/Trophies";
 import Mailbox from "@/components/Mailbox";
@@ -27,14 +26,12 @@ export default async function Home() {
         <FarmLife variant={0} />
         <Seasons />
         <FarmLife variant={1} />
-        <Fields />
+        <SeedStore />
         <FarmLife variant={2} />
-        <NetworkLab />
-        <FarmLife variant={3} />
         <Harvest repos={repos} />
         <FarmLife variant={4} />
         <Trophies />
-        <FarmLife variant={0} />
+        <FarmLife variant={3} />
         <Mailbox />
       </main>
       <footer className="footer">

@@ -214,7 +214,7 @@ export default function FarmScene() {
         </g>
 
         {/* windmill = router / firewall */}
-        <a href="#lab" className="clickable">
+        <a href="#skills" className="clickable">
           <g transform="translate(800 470)">
             <path d="M-26 0 L-10 -150 L10 -150 L26 0 Z" className="mill-tower" />
             <rect x="-12" y="-40" width="24" height="40" className="door" />
@@ -260,7 +260,7 @@ export default function FarmScene() {
 
         {/* scene tags */}
         <Tag x={305} y={392} w={150} text="CLIENT 10.0.0.7" href="#farmhouse" />
-        <Tag x={800} y={270} w={140} text="ROUTER + FW" href="#lab" />
+        <Tag x={800} y={270} w={140} text="ROUTER + FW" href="#skills" />
         <Tag x={1135} y={392} w={120} text="SOC · BARN" href="#seasons" />
         <Tag x={1320} y={360} w={170} text="SERVER :443 · REPOS" href="#harvest" />
 

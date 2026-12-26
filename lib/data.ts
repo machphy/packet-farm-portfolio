@@ -14,12 +14,12 @@ export const profile = {
     cve: "https://nvd.nist.gov/vuln/detail/CVE-2025-67485",
   },
   summary:
-    "SOC Analyst working across SIEM operations, alert triage, threat detection and incident response in a high-volume enterprise environment. I correlate logs, EDR/NDR telemetry and SOAR playbooks to find and contain threats. I'm also a published CVE researcher and a former Red Team intern, and I write Python to automate the boring parts of security.",
+    "SOC Analyst at Airtel Digital. I monitor IBM QRadar alerts on a 30-minute SLA across 16 African OpCos, correlating PA Firewall, WAF, Active Directory, infrastructure and EDR logs to separate true positives from noise. I investigate endpoints with CrowdStrike Falcon and build Cortex XSOAR playbooks in Python to automate response. Before that I was a Red Team intern, and I found and fixed CVE-2025-67485.",
   stats: [
-    { label: "Alerts triaged / shift", value: "90+" },
-    { label: "False positives cut", value: "35%" },
-    { label: "CVE published", value: "1" },
-    { label: "Detection accuracy (RCIMAT)", value: "92%" },
+    { label: "African OpCos monitored", value: "16" },
+    { label: "Alert response SLA", value: "30m" },
+    { label: "CVE published (CVSS 5.3)", value: "1" },
+    { label: "Tech events led", value: "20+" },
   ],
 };
 
@@ -35,108 +35,122 @@ export type Season = {
 export const seasons: Season[] = [
   {
     season: "Season 3 · Harvest",
-    role: "Security Operations Center (SOC) Analyst",
+    role: "Security Operations Center Analyst",
     org: "Airtel Digital",
     period: "Jun 2025 – Present",
     crop: "🌾",
     points: [
-      "Triage 90+ security alerts per shift in IBM QRadar: offense analysis, correlation, and escalation of high-severity incidents.",
-      "Investigate endpoint and network threats with CrowdStrike Falcon and Darktrace NDR: suspicious processes, command lines, anomalous traffic.",
-      "Run IR and enrichment workflows in Cortex XSOAR, and build and refine playbooks to cut manual investigation time.",
-      "Cut false positives by 35% by tuning SIEM detection rules with L2 teams, plus Python log-processing automation.",
+      "SIEM monitoring & investigation: work IBM QRadar alerts within a 30-minute SLA across 16 African OpCos.",
+      "Correlate PA Firewall, CWAF/WAF, infrastructure, Active Directory and EDR logs to confirm true positives and escalate incidents.",
+      "Investigate CrowdStrike Falcon alerts with Advanced Search across hosts, servers and user activity.",
+      "Design and maintain Cortex XSOAR playbooks in Python (UCD format) to automate response actions.",
+      "Weed out false positives and escalate high-severity incidents to L2 with full logs and investigation notes.",
     ],
   },
   {
     season: "Season 2 · Growing",
-    role: "Cyber Security Intern, Red Team",
+    role: "Cyber Security Intern (Red Team)",
     org: "Airtel Digital, Gurugram",
     period: "Nov 2024 – Feb 2025",
     crop: "🌱",
     points: [
-      "Web and mobile app security assessments with Burp Suite, OWASP ZAP and DVWA.",
-      "Found and exploited OWASP Top 10 issues; Android app analysis with APKTool and ADB.",
-      "Mapped attack surfaces with Nmap; wrote reports with root cause, impact and remediation.",
-      "Converted from intern to full-time SOC Analyst based on performance.",
+      "Tested web applications for OWASP Top 10 vulnerabilities with Burp Suite.",
+      "Wrote findings up with root cause, exploitation impact and remediation steps.",
+      "Promoted to full-time Security Analyst based on performance and hands-on SOC work.",
     ],
   },
   {
     season: "Season 1 · Sowing",
-    role: "B.Tech, Computer Science",
+    role: "B.Tech, Computer Science & Engineering",
     org: "ITM GIDA, Gorakhpur",
     period: "2021 – 2025",
     crop: "🌰",
     points: [
-      "First-author paper accepted at CIST 2025 (Paper Code: CIST-25-T1-6515).",
-      "Built RCIMAT, a real-time EDR/SIEM simulation platform with ML-based detection.",
-      "TryHackMe SOC Level 1 path: incident response, SIEM, threat detection, red team fundamentals.",
+      "First author of a peer-reviewed paper at CIST 2025 (Paper Code: CIST-25-T1-6515).",
+      "Microsoft Learn Student Ambassador (Alpha), Jul 2024 – Jun 2025: ran workshops and learning programs.",
+      "Event Manager, Parampara Fest 2024: led 20+ technical events including hackathons and bug-bounty contests.",
+      "Built RCIMAT, a real-time cyber incident monitoring platform on a private intranet.",
     ],
   },
 ];
 
-export type SkillField = { name: string; layer: string; items: { n: string; lvl: number }[] };
+export type SeedPacket = {
+  name: string;
+  crop: string;
+  variety: string;
+  color: string;
+  skills: string[];
+  proof: string[];
+  grownAt: string;
+};
 
-export const skillFields: SkillField[] = [
+export const seedPackets: SeedPacket[] = [
   {
-    name: "Security Operations & IR",
-    layer: "L7",
-    items: [
-      { n: "Alert triage", lvl: 95 },
-      { n: "SIEM correlation", lvl: 90 },
-      { n: "Detection engineering", lvl: 80 },
-      { n: "Threat hunting", lvl: 75 },
-      { n: "Incident response", lvl: 85 },
+    name: "SOC & Incident Response",
+    crop: "🌾",
+    variety: "Blue-team wheat",
+    color: "#f59e0b",
+    skills: ["Security monitoring", "Incident investigation", "Incident escalation", "Incident response", "Severity-based prioritization", "IOC analysis", "Threat detection"],
+    proof: [
+      "Work alerts on a 30-minute SLA across 16 African OpCos",
+      "Escalate high-severity incidents to L2 with logs and investigation notes",
     ],
+    grownAt: "Airtel Digital SOC",
   },
   {
-    name: "SIEM · EDR · NDR · SOAR",
-    layer: "L6",
-    items: [
-      { n: "IBM QRadar", lvl: 92 },
-      { n: "CrowdStrike Falcon", lvl: 82 },
-      { n: "Darktrace NDR", lvl: 78 },
-      { n: "Cortex XSOAR", lvl: 80 },
+    name: "SIEM & Log Analysis",
+    crop: "🌽",
+    variety: "QRadar corn",
+    color: "#16a34a",
+    skills: ["IBM QRadar", "Offense investigation", "Log correlation", "Log analysis", "Alert monitoring"],
+    proof: [
+      "Correlate PA Firewall, CWAF/WAF, AD, infrastructure and EDR events",
+      "Separate true positives from noise before escalating",
     ],
+    grownAt: "Airtel Digital SOC",
   },
   {
-    name: "Networking & Protocols",
-    layer: "L3/L4",
-    items: [
-      { n: "TCP/IP", lvl: 85 },
-      { n: "DNS", lvl: 82 },
-      { n: "HTTP/TLS", lvl: 85 },
-      { n: "Nmap recon", lvl: 88 },
+    name: "EDR, NDR & SOAR",
+    crop: "🍅",
+    variety: "Falcon tomatoes",
+    color: "#dc2626",
+    skills: ["CrowdStrike Falcon", "Darktrace", "Cortex XSOAR", "Alert investigation", "Playbook development", "Security automation"],
+    proof: [
+      "Hunt endpoint activity with Falcon Advanced Search",
+      "Build XSOAR playbooks in Python (UCD format) to automate response",
     ],
+    grownAt: "Airtel Digital SOC",
   },
   {
-    name: "AppSec & Pentesting",
-    layer: "L7",
-    items: [
-      { n: "OWASP Top 10", lvl: 90 },
-      { n: "Burp Suite", lvl: 88 },
-      { n: "OWASP ZAP / SQLmap", lvl: 80 },
-      { n: "Android (APKTool, ADB)", lvl: 70 },
+    name: "Security Testing",
+    crop: "🥕",
+    variety: "Red-team carrots",
+    color: "#ea580c",
+    skills: ["Burp Suite", "Nmap", "OWASP Top 10", "Root cause analysis", "Responsible disclosure"],
+    proof: [
+      "Red Team intern: OWASP Top 10 testing on web apps",
+      "Found, fixed and disclosed CVE-2025-67485 in mad-proxy",
     ],
+    grownAt: "Red Team internship + research",
   },
   {
-    name: "Code & Automation",
-    layer: "L5",
-    items: [
-      { n: "Python", lvl: 88 },
-      { n: "Bash", lvl: 80 },
-      { n: "Flask / REST APIs", lvl: 78 },
-      { n: "Go / JS", lvl: 60 },
+    name: "Programming, Automation & DevOps",
+    crop: "🌻",
+    variety: "Python sunflowers",
+    color: "#7c3aed",
+    skills: ["Python", "Git & GitHub", "Flask", "React", "REST APIs", "Docker", "MongoDB", "PostgreSQL", "Scikit-learn"],
+    proof: [
+      "Python automations for XSOAR",
+      "Built RCIMAT end to end: APIs, ML, dashboard",
+      "80+ public repos on GitHub",
     ],
+    grownAt: "Work, projects and GitHub",
   },
-  {
-    name: "Platforms",
-    layer: "L1/L2",
-    items: [
-      { n: "Linux (Ubuntu)", lvl: 90 },
-      { n: "Windows", lvl: 78 },
-      { n: "Docker", lvl: 70 },
-      { n: "VMware / VirtualBox", lvl: 80 },
-    ],
-  },
+];
+
+export const toolbelt = [
+  "IBM QRadar", "CrowdStrike Falcon", "Darktrace", "Cortex XSOAR", "Burp Suite", "Nmap", "Python", "Flask",
+  "React", "Docker", "PostgreSQL", "MongoDB", "Git", "Linux", "Scikit-learn", "Palo Alto FW logs", "Active Directory",
 ];
 
 export type FlowNode = { id: string; label: string; sub?: string; icon: string };
@@ -170,14 +184,14 @@ export const featured: Featured[] = [
     title: "RCIMAT: Real-Time Incident Monitoring",
     badge: "★ most starred",
     blurb:
-      "Full-stack EDR/SIEM simulation platform. Random Forest and LSTM models reach 92% detection accuracy, with live dashboards, threat-intel feeds, entropy-based anomaly detection and automated IP blocking.",
-    stack: ["Python", "Flask", "scikit-learn", "Socket.IO", "PostgreSQL"],
+      "Full-stack platform for real-time incident collection, ML classification and threat visualization. I wired five machines into a private intranet through a central switch, forwarded their logs to a central server and the SIEM, classified incidents with scikit-learn, and served it all through REST APIs and a live dashboard.",
+    stack: ["Python", "Flask", "React", "Scikit-learn", "MongoDB", "PostgreSQL", "Docker"],
     flow: [
-      { id: "l", label: "Logs", sub: "syslog / net", icon: "📥" },
-      { id: "f", label: "Features", sub: "entropy, rates", icon: "⚙️" },
-      { id: "m", label: "RF + LSTM", sub: "92% acc", icon: "🧠" },
-      { id: "d", label: "Dashboard", sub: "Socket.IO", icon: "📊" },
-      { id: "b", label: "Auto-block", sub: "iptables drop", icon: "⛔" },
+      { id: "h", label: "5 hosts", sub: "private intranet", icon: "🖥️" },
+      { id: "s", label: "Switch", sub: "central", icon: "🔀" },
+      { id: "l", label: "Log server", sub: "collect + forward", icon: "📥" },
+      { id: "m", label: "ML classify", sub: "scikit-learn", icon: "🧠" },
+      { id: "d", label: "Dashboard", sub: "React + REST", icon: "📊" },
     ],
   },
   {
@@ -226,39 +240,39 @@ export const trophies = [
   {
     icon: "🏆",
     title: "CVE-2025-67485",
-    text: "HTTPS policy bypass in mad-proxy. Published via GitHub Security Advisory and NVD.",
+    text: "HTTPS policy bypass in mad-proxy. CVSS 5.3, CWE-693. Published via GitHub Security Advisory and NVD.",
     href: "https://nvd.nist.gov/vuln/detail/CVE-2025-67485",
   },
   {
     icon: "📜",
     title: "CIST 2025 paper",
-    text: "First author, peer-reviewed cybersecurity paper. Paper Code: CIST-25-T1-6515.",
+    text: "First author, peer-reviewed. Accepted 20 Apr 2025 · CIST-25-T1-6515.",
+  },
+  {
+    icon: "🚀",
+    title: "Intern → Analyst",
+    text: "Promoted from Red Team intern to full-time Security Analyst at Airtel Digital.",
+  },
+  {
+    icon: "🪟",
+    title: "Microsoft Student Ambassador",
+    text: "Alpha ambassador, 2024–25. Ran technical workshops and learning programs.",
+  },
+  {
+    icon: "🎪",
+    title: "Event Manager",
+    text: "Parampara Fest 2024: 20+ technical events, hackathons and bug-bounty contests.",
   },
   {
     icon: "🛡️",
-    title: "TryHackMe: SOC Level 1",
-    text: "Hands-on labs: incident response, SIEM operations, threat detection.",
+    title: "TryHackMe",
+    text: "Hands-on SOC and offensive security labs.",
     href: "https://tryhackme.com/p/rajeevsharmamach",
   },
   {
     icon: "🎖️",
     title: "Credly badges",
-    text: "Verified certifications and badges.",
+    text: "Verified cybersecurity credentials and technical badges.",
     href: "https://www.credly.com/users/rajeev-sharma.an79053",
   },
-  {
-    icon: "🚀",
-    title: "Intern → full-time",
-    text: "Converted from Red Team intern to SOC Analyst at Airtel Digital.",
-  },
-];
-
-export const OSI = [
-  { n: 7, name: "Application", pdu: "Data", hdr: "HTTP GET /", color: "#f97316", farm: "Farmer orders seeds" },
-  { n: 6, name: "Presentation", pdu: "Data", hdr: "TLS 1.3 encrypt", color: "#eab308", farm: "Seeds sealed in a sack" },
-  { n: 5, name: "Session", pdu: "Data", hdr: "session id 0x7a", color: "#84cc16", farm: "Delivery booked" },
-  { n: 4, name: "Transport", pdu: "Segment", hdr: "TCP :51234 → :443", color: "#22c55e", farm: "Sacks numbered on the trailer" },
-  { n: 3, name: "Network", pdu: "Packet", hdr: "IP 10.0.0.7 → 142.250.x", color: "#06b6d4", farm: "Route picked: village road" },
-  { n: 2, name: "Data Link", pdu: "Frame", hdr: "MAC aa:bb → cc:dd", color: "#6366f1", farm: "Tractor to the next gate" },
-  { n: 1, name: "Physical", pdu: "Bits", hdr: "0101 1100 …", color: "#a855f7", farm: "Wheels on the dirt" },
 ];

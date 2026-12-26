@@ -3,12 +3,12 @@
 import { profile } from "@/lib/data";
 import { useInView } from "./useInView";
 
-const ATTR = [
-  { k: "DETECT", v: 92 },
-  { k: "RESPOND", v: 86 },
-  { k: "HUNT", v: 76 },
-  { k: "EXPLOIT", v: 80 },
-  { k: "AUTOMATE", v: 84 },
+const ABILITIES = [
+  { icon: "📡", k: "Monitor", v: "QRadar alerts · 30-min SLA · 16 OpCos" },
+  { icon: "🔍", k: "Investigate", v: "Firewall, WAF, AD & EDR log correlation" },
+  { icon: "🦅", k: "Hunt", v: "CrowdStrike Falcon Advanced Search" },
+  { icon: "🤖", k: "Automate", v: "Cortex XSOAR playbooks in Python" },
+  { icon: "🗡️", k: "Break", v: "OWASP Top 10 with Burp Suite · 1 CVE" },
 ];
 
 export default function Farmhouse() {
@@ -36,14 +36,14 @@ export default function Farmhouse() {
               </p>
             </div>
           </div>
-          <div className="attrs">
-            {ATTR.map((a, i) => (
-              <div key={a.k} className="attr">
-                <span className="mono">{a.k}</span>
-                <span className="bar">
-                  <i style={{ width: inView ? `${a.v}%` : 0, transitionDelay: `${i * 0.12}s` }} />
+          <div className="abilities">
+            {ABILITIES.map((a, n) => (
+              <div key={a.k} className="ability" style={{ transitionDelay: `${n * 0.1}s` }}>
+                <span className="ability-icon" aria-hidden>
+                  {a.icon}
                 </span>
-                <b className="mono">{a.v}</b>
+                <b>{a.k}</b>
+                <small>{a.v}</small>
               </div>
             ))}
           </div>
@@ -86,10 +86,10 @@ export default function Farmhouse() {
               <span className="p">$</span> whoami{"\n"}
               rajeev · soc-analyst · cve-hunter{"\n"}
               <span className="p">$</span> cat focus.txt{"\n"}
-              SIEM triage · EDR/NDR hunts · SOAR playbooks · AppSec{"\n"}
+              QRadar · CrowdStrike Falcon · Cortex XSOAR · Burp Suite{"\n"}
               <span className="p">$</span> sudo tail -f /var/log/alerts{"\n"}
-              <span className="ok">[ok]</span> offense#4471 closed · false positive tuned{"\n"}
-              <span className="warn">[!!]</span> beaconing 60s → 185.x.x.x · escalated L2{"\n"}
+              <span className="ok">[ok]</span> offense#4471 · PA-FW deny burst · false positive, closed{"\n"}
+              <span className="warn">[!!]</span> Falcon: suspicious cmdline on srv-07 · escalated to L2{"\n"}
               <span className="p">$</span> <span className="caret">▌</span>
             </pre>
           </div>
