@@ -468,9 +468,8 @@ function Verge() {
 
 /** A ring of hazy mountains on the horizon. */
 function Mountains({ world }: { world: React.MutableRefObject<World> }) {
-  const mat = useRef<THREE.MeshStandardMaterial>(null);
   const snow = useRef<THREE.MeshStandardMaterial>(null);
-  const day = useMemo(() => new THREE.Color("#8aa3b8"), []);
+  const day = useMemo(() => new THREE.Color("#6f8f7c"), []);
   const night = useMemo(() => new THREE.Color("#1b2540"), []);
   const peaks = useMemo(() => {
     const rnd = seededRandom(404);
@@ -484,19 +483,18 @@ function Mountains({ world }: { world: React.MutableRefObject<World> }) {
     return out;
   }, []);
   const geo = useMemo(() => lumpy(new THREE.ConeGeometry(1, 1, 14, 6), 0.12, 3.2).translate(0, 0.5, 0), []);
+  const peakMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#6f8f7c", roughness: 1, fog: false, flatShading: true }), []);
   const cap = useMemo(() => lumpy(new THREE.ConeGeometry(1, 1, 14, 2), 0.1, 3.2).translate(0, 0.5, 0), []);
   useFrame(() => {
-    if (mat.current) mat.current.color.copy(day).lerp(night, world.current.night);
+    peakMat.color.copy(day).lerp(night, world.current.night);
     if (snow.current) snow.current.color.setScalar(1 - world.current.night * 0.75);
   });
   return (
     <>
       {peaks.map((p, i) => (
         <group key={i} position={[p.x, -2, p.z]}>
-          <mesh geometry={geo} scale={[p.r, p.h, p.r]}>
-            <meshStandardMaterial ref={i === 0 ? mat : undefined} color="#8aa3b8" roughness={1} fog={false} flatShading />
-          </mesh>
-          {p.h > 140 && (
+          <mesh geometry={geo} scale={[p.r, p.h, p.r]} material={peakMat} />
+          {false && p.h > 140 && (
             <mesh geometry={cap} scale={[p.r * 0.28, p.h * 0.28, p.r * 0.28]} position={[0, p.h * 0.725, 0]}>
               <meshStandardMaterial ref={snow} color="#ffffff" roughness={0.6} fog={false} flatShading />
             </mesh>
@@ -1632,9 +1630,10 @@ function Stations({ world }: { world: React.MutableRefObject<World> }) {
         </group>
         <Label text="📮 MESSAGES ARRIVE HERE" position={[-5.5, 3.6, 6]} />
       </AtStation>
-      <AtStation z={ROAD_END + 10}>
-        <House world={world} position={[0, 0, 0]} rotation={Math.PI} scale={1.5} wall="#fde7c4" label="RAJEEV'S FARMHOUSE" href="#mailbox" />
-        <Sunflowers at={[[-6, 0, -3], [-7, 0, -1], [6, 0, -3], [7, 0, -1], [5, 0, 1]]} />
+      <AtStation z={ROAD_END + 22}>
+        <group rotation-y={Math.PI}>
+          <DreamHome world={world} />
+        </group>
       </AtStation>
     </>
   );
@@ -2092,6 +2091,704 @@ function Biomes({ world }: { world: React.MutableRefObject<World> }) {
 }
 
 /* ================================================================== */
+/* Misty rainforest on both sides of the road                          */
+/* ================================================================== */
+function mistTex() {
+  return canvasTex("mist-soft", 256, (c, s) => {
+    const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.35)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, s, s);
+  }, [1, 1]);
+}
+function woodTex() {
+  return canvasTex("planks", 256, (c, s, rnd) => {
+    c.fillStyle = "#9a5a2c";
+    c.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 16) {
+      c.fillStyle = `hsl(25, ${45 + rnd() * 15}%, ${30 + rnd() * 12}%)`;
+      c.fillRect(0, y, s, 15);
+      c.fillStyle = "rgba(40,20,8,0.6)";
+      c.fillRect(0, y + 15, s, 1);
+      for (let i = 0; i < 6; i++) {
+        c.strokeStyle = "rgba(60,30,10,0.25)";
+        c.beginPath();
+        const x = rnd() * s;
+        c.moveTo(x, y + 2);
+        c.lineTo(x + 30 + rnd() * 40, y + 2 + rnd() * 10);
+        c.stroke();
+      }
+    }
+  }, [1, 1]);
+}
+function simpleCrown() {
+  const blobs = [
+    [0, 0, 0, 1.4],
+    [0.9, -0.25, 0.2, 1.0],
+    [-0.8, -0.2, -0.3, 1.05],
+    [0.1, 0.6, -0.5, 0.9],
+  ].map(([x, y, z, r]) => lumpy(new THREE.IcosahedronGeometry(r, 1), 0.2, 2).translate(x, y, z).toNonIndexed());
+  const g = mergeGeometries(blobs)!;
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const col: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const k = THREE.MathUtils.clamp((p.getY(i) + 1.5) / 3, 0, 1);
+    const sh = 0.5 + k * 0.6;
+    col.push(sh, sh, sh);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+/** n long drooping leaves radiating from the top, merged into one geometry. */
+function frondGeometry(n: number, len: number, wid: number, droop: number, lift = 0.3) {
+  const leaves: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.PlaneGeometry(len, wid, 6, 1).translate(len / 2, 0, 0);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k);
+      const t = x / len;
+      p.setY(k, x * lift - t * t * droop);
+      p.setZ(k, p.getY(k) === 0 ? p.getZ(k) : p.getZ(k));
+    }
+    g.rotateX(Math.PI / 2);
+    // re-apply the bend in world-up after laying the leaf flat
+    const q = g.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < q.count; k++) {
+      const x = q.getX(k);
+      const t = x / len;
+      q.setY(k, x * lift - t * t * droop);
+    }
+    g.rotateY((i / n) * Math.PI * 2 + (i % 2) * 0.3);
+    leaves.push(g.toNonIndexed());
+  }
+  const m = mergeGeometries(leaves)!;
+  m.computeVertexNormals();
+  return m;
+}
+
+function Forest({ world }: { world: React.MutableRefObject<World> }) {
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const crown = useRef<THREE.InstancedMesh>(null);
+  const tallTrunk = useRef<THREE.InstancedMesh>(null);
+  const tallCrown = useRef<THREE.InstancedMesh>(null);
+  const palmTrunk = useRef<THREE.InstancedMesh>(null);
+  const palmLeaf = useRef<THREE.InstancedMesh>(null);
+  const banana = useRef<THREE.InstancedMesh>(null);
+  const fern = useRef<THREE.InstancedMesh>(null);
+
+  const d = useMemo(() => {
+    const rnd = seededRandom(2024);
+    const trees: Inst[] = [];
+    const trunks: Inst[] = [];
+    const talls: Inst[] = [];
+    const tallTops: Inst[] = [];
+    const palms: Inst[] = [];
+    const palmTops: Inst[] = [];
+    const bananas: Inst[] = [];
+    const ferns: Inst[] = [];
+    const huts: { p: [number, number, number]; r: number; s: number }[] = [];
+    const jungle = ["#2f6b2a", "#3d7d2f", "#4e8f36", "#2a5e33", "#5c9a3f", "#386f2c", "#6ea443"].map((c) => new THREE.Color(c));
+    const pond = beside(STATIONS[4].z + 45, -24);
+    // wooden stilt cottages in clearings
+    const spots = [0.12, 0.27, 0.41, 0.55, 0.66, 0.78, 0.9];
+    spots.forEach((t, i) => {
+      const z = ROAD_START + 30 + t * (ROAD_END - ROAD_START - 40);
+      if (STATIONS.some((s) => Math.abs(z - s.z) < 18)) return;
+      const side = i % 2 ? 1 : -1;
+      if (JOURNEY.some((j) => j.side === side && Math.abs(z - j.z) < 30)) return;
+      const off = 30 + (i % 3) * 7;
+      const p = beside(z, side * off);
+      huts.push({ p, r: roadYaw(z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.5, s: 0.9 + rnd() * 0.3 });
+    });
+    const blocked = (x: number, z: number, side: number, off: number) => {
+      if (Math.hypot(x - pond[0], z - pond[2]) < 13) return true;
+      if (huts.some((h) => Math.hypot(x - h.p[0], z - h.p[2]) < 9)) return true;
+      return JOURNEY.some((j) => j.side === side && Math.abs(z - j.z) < 24 && off < 52);
+    };
+    for (let z = ROAD_START - 10; z < ROAD_END + 90; z += 2.6) {
+      for (const side of [1, -1]) {
+        // canopy layers
+        for (let k = 0; k < 5; k++) {
+          const off = 25 + k * 17 + rnd() * 14;
+          const zz0 = z + rnd() * 2.6;
+          const [x, , zz] = beside(Math.min(zz0, ROAD_END + 10), side * off);
+          const zFinal = zz + Math.max(0, zz0 - ROAD_END - 10);
+          if (blocked(x, zFinal, side, off)) continue;
+          const s = 1.4 + rnd() * 1.6 + k * 0.15;
+          const r = rnd() * 6;
+          trees.push({ x, z: zFinal, y: 3.4 * s, s, sy: s * (0.75 + rnd() * 0.35), r, c: jungle[Math.floor(rnd() * jungle.length)] });
+          trunks.push({ x, z: zFinal, s: s * 0.9, sy: s * 1.5, r });
+        }
+        // emergent giants poking above the canopy
+        if (rnd() > 0.82) {
+          const off = 32 + rnd() * 60;
+          const [x, , zz] = beside(z, side * off);
+          if (!blocked(x, zz, side, off)) {
+            const s = 1 + rnd() * 0.6;
+            talls.push({ x, z: zz, s, sy: s, r: 0 });
+            tallTops.push({ x, z: zz, y: 15 * s, s: s * 1.4, sy: s * 0.55, r: rnd() * 6, c: jungle[Math.floor(rnd() * 4)] });
+          }
+        }
+        // palms at the forest edge
+        if (rnd() > 0.55) {
+          const off = 18 + rnd() * 16;
+          const [x, , zz] = beside(z, side * off);
+          if (!blocked(x, zz, side, off)) {
+            const s = 0.8 + rnd() * 0.6;
+            const r = rnd() * 6;
+            palms.push({ x, z: zz, s, sy: s, r });
+            palmTops.push({ x: x + Math.sin(r) * 0.6 * s, z: zz + Math.cos(r) * 0.6 * s, y: 7.2 * s, s, r: rnd() * 6, c: jungle[Math.floor(rnd() * 3) + 2] });
+          }
+        }
+        // banana plants and ferns in the understorey
+        if (rnd() > 0.5) {
+          const off = 16.5 + rnd() * 6;
+          const [x, , zz] = beside(z, side * off);
+          if (!blocked(x, zz, side, off)) bananas.push({ x, z: zz, y: 1.1, s: 0.8 + rnd() * 0.6, r: rnd() * 6, c: jungle[4 + Math.floor(rnd() * 3)] });
+        }
+        for (let f = 0; f < 2; f++) {
+          const off = 16 + rnd() * 9;
+          const [x, , zz] = beside(z + rnd() * 2, side * off);
+          if (!blocked(x, zz, side, off)) ferns.push({ x, z: zz, y: 0.05, s: 0.6 + rnd() * 0.6, r: rnd() * 6, c: jungle[Math.floor(rnd() * jungle.length)] });
+        }
+      }
+    }
+    return { trees, trunks, talls, tallTops, palms, palmTops, bananas, ferns, huts };
+  }, []);
+  useInst(trunk, d.trunks);
+  useInst(crown, d.trees);
+  useInst(tallTrunk, d.talls);
+  useInst(tallCrown, d.tallTops);
+  useInst(palmTrunk, d.palms);
+  useInst(palmLeaf, d.palmTops);
+  useInst(banana, d.bananas);
+  useInst(fern, d.ferns);
+
+  const geo = useMemo(
+    () => ({
+      trunk: new THREE.CylinderGeometry(0.14, 0.3, 3, 5).translate(0, 1.5, 0),
+      crown: simpleCrown(),
+      tall: new THREE.CylinderGeometry(0.18, 0.45, 15, 6).translate(0, 7.5, 0),
+      tallTop: simpleCrown(),
+      palm: new THREE.CylinderGeometry(0.13, 0.24, 7.4, 6, 4).translate(0, 3.7, 0).rotateX(0.08),
+      palmLeaf: frondGeometry(9, 3.4, 0.55, 2.2),
+      banana: frondGeometry(6, 2.2, 0.9, 1.0, 0.9),
+      fern: frondGeometry(8, 1.1, 0.3, 0.5, 0.6),
+    }),
+    [],
+  );
+
+  const mist = useMemo(() => {
+    const rnd = seededRandom(77);
+    const out: { p: [number, number, number]; s: number }[] = [];
+    for (let z = ROAD_START; z < ROAD_END + 120; z += 22) {
+      for (const side of [1, -1]) {
+        const [x, , zz] = beside(Math.min(z, ROAD_END), side * (60 + rnd() * 90));
+        out.push({ p: [x, 6 + rnd() * 10, zz + Math.max(0, z - ROAD_END)], s: 50 + rnd() * 50 });
+      }
+    }
+    return out;
+  }, []);
+  const mistMat = useMemo(() => new THREE.SpriteMaterial({ map: mistTex(), transparent: true, depthWrite: false, opacity: 0.5, color: "#eef5f2" }), []);
+  useFrame(() => {
+    mistMat.opacity = 0.5 - world.current.night * 0.32;
+    mistMat.color.setRGB(0.93 - world.current.night * 0.7, 0.96 - world.current.night * 0.68, 0.95 - world.current.night * 0.6);
+  });
+
+  return (
+    <>
+      <instancedMesh ref={trunk} args={[geo.trunk, undefined, d.trunks.length]}>
+        <meshStandardMaterial map={barkTex()} roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={crown} args={[geo.crown, undefined, d.trees.length]} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.95} />
+      </instancedMesh>
+      <instancedMesh ref={tallTrunk} args={[geo.tall, undefined, d.talls.length]}>
+        <meshStandardMaterial color="#d8d2c4" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={tallCrown} args={[geo.tallTop, undefined, d.tallTops.length]}>
+        <meshStandardMaterial vertexColors roughness={0.95} />
+      </instancedMesh>
+      <instancedMesh ref={palmTrunk} args={[geo.palm, undefined, d.palms.length]} castShadow>
+        <meshStandardMaterial map={barkTex()} color="#b59a78" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={palmLeaf} args={[geo.palmLeaf, undefined, d.palmTops.length]} castShadow>
+        <meshStandardMaterial side={THREE.DoubleSide} roughness={0.8} />
+      </instancedMesh>
+      <instancedMesh ref={banana} args={[geo.banana, undefined, d.bananas.length]} castShadow>
+        <meshStandardMaterial side={THREE.DoubleSide} roughness={0.6} />
+      </instancedMesh>
+      <instancedMesh ref={fern} args={[geo.fern, undefined, d.ferns.length]}>
+        <meshStandardMaterial side={THREE.DoubleSide} roughness={0.9} />
+      </instancedMesh>
+      {d.huts.map((h, i) => (
+        <group key={i} position={h.p} rotation-y={h.r} scale={h.s}>
+          <StiltHut world={world} />
+        </group>
+      ))}
+      {mist.map((m, i) => (
+        <sprite key={i} material={mistMat} position={m.p} scale={[m.s, m.s * 0.32, 1]} />
+      ))}
+    </>
+  );
+}
+
+/** A wooden cottage on stilts with a dark gabled roof and a balcony (front = +z). */
+function StiltHut({ world }: { world: React.MutableRefObject<World> }) {
+  const glow = useRef<THREE.MeshStandardMaterial>(null);
+  const roof = useMemo(() => prism(7.4, 2.2, 6.4).rotateY(Math.PI / 2), []);
+  useFrame(() => {
+    if (glow.current) glow.current.emissiveIntensity = world.current.night * 2.2;
+  });
+  return (
+    <group>
+      {[-2.4, 0, 2.4].flatMap((x) =>
+        [-1.9, 1.9].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0.9, z]} castShadow>
+            <boxGeometry args={[0.22, 1.8, 0.22]} />
+            <meshStandardMaterial color="#4a3020" />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0, 1.85, 0.6]} receiveShadow>
+        <boxGeometry args={[6.4, 0.15, 5.6]} />
+        <meshStandardMaterial map={woodTex()} />
+      </mesh>
+      <mesh position={[0, 3.25, -0.3]} castShadow receiveShadow>
+        <boxGeometry args={[5.6, 2.7, 3.6]} />
+        <meshStandardMaterial map={woodTex()} color="#d8945a" />
+      </mesh>
+      {/* balcony rail */}
+      <mesh position={[0, 2.4, 3.3]}>
+        <boxGeometry args={[6.4, 0.1, 0.1]} />
+        <meshStandardMaterial color="#5a3820" />
+      </mesh>
+      {[-3, -1.5, 0, 1.5, 3].map((x) => (
+        <mesh key={x} position={[x, 2.15, 3.3]}>
+          <boxGeometry args={[0.08, 0.6, 0.08]} />
+          <meshStandardMaterial color="#5a3820" />
+        </mesh>
+      ))}
+      {/* windows + door */}
+      {[-1.8, 1.8].map((x) => (
+        <mesh key={x} position={[x, 3.4, 1.52]}>
+          <boxGeometry args={[1.1, 0.9, 0.06]} />
+          <meshStandardMaterial ref={x < 0 ? glow : undefined} color="#2b2118" emissive="#ffc46b" emissiveIntensity={0} />
+        </mesh>
+      ))}
+      <mesh position={[0, 3, 1.52]}>
+        <boxGeometry args={[1, 2, 0.06]} />
+        <meshStandardMaterial color="#5a3820" />
+      </mesh>
+      <mesh geometry={roof} position={[0, 4.6, -0.3]} castShadow>
+        <meshStandardMaterial color="#3a3f44" roughness={0.8} />
+      </mesh>
+      {/* steps */}
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[3.6, 1.6 - i * 0.45, 2.6 + i * 0.35]}>
+          <boxGeometry args={[1, 0.1, 0.4]} />
+          <meshStandardMaterial color="#6b4423" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* ================================================================== */
+/* Rajeev's dream home at the end of the road + the two bikes          */
+/* ================================================================== */
+function sidingTex() {
+  return canvasTex("siding-lav", 256, (c, s, rnd) => {
+    c.fillStyle = "#7b68c8";
+    c.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 12) {
+      c.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.05})`;
+      c.fillRect(0, y, s, 6);
+      c.fillStyle = "rgba(30,20,70,0.35)";
+      c.fillRect(0, y + 11, s, 1);
+    }
+  }, [3, 2]);
+}
+function shingleTex() {
+  return canvasTex("shingles", 256, (c, s, rnd) => {
+    c.fillStyle = "#e7a93c";
+    c.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 14) {
+      for (let x = (y / 14) % 2 ? -10 : 0; x < s; x += 20) {
+        c.fillStyle = `hsl(${36 + rnd() * 8}, ${70 + rnd() * 15}%, ${50 + rnd() * 12}%)`;
+        c.fillRect(x + 1, y + 1, 18, 12);
+      }
+      c.fillStyle = "rgba(120,60,10,0.45)";
+      c.fillRect(0, y + 13, s, 1);
+    }
+  }, [4, 3]);
+}
+
+function Win({ position, w = 1.2, h = 1.5, world }: { position: [number, number, number]; w?: number; h?: number; world: React.MutableRefObject<World> }) {
+  const m = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    if (m.current) m.current.emissiveIntensity = 0.05 + world.current.night * 1.8;
+  });
+  return (
+    <group position={position}>
+      <mesh>
+        <boxGeometry args={[w + 0.3, h + 0.3, 0.12]} />
+        <meshStandardMaterial color="#d9622b" />
+      </mesh>
+      <mesh position={[0, 0, 0.07]}>
+        <boxGeometry args={[w, h, 0.05]} />
+        <meshStandardMaterial ref={m} color="#bfe9e4" emissive="#ffd38a" emissiveIntensity={0.05} roughness={0.15} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 0, 0.11]}>
+        <boxGeometry args={[0.07, h, 0.03]} />
+        <meshStandardMaterial color="#f3efe6" />
+      </mesh>
+      <mesh position={[0, -h / 2 - 0.2, 0.15]}>
+        <boxGeometry args={[w + 0.5, 0.12, 0.35]} />
+        <meshStandardMaterial color="#d9622b" />
+      </mesh>
+    </group>
+  );
+}
+
+function DreamHome({ world }: { world: React.MutableRefObject<World> }) {
+  const lamp = useRef<THREE.MeshStandardMaterial>(null);
+  const roofMain = useMemo(() => prism(8.2, 3.4, 7.6), []);
+  const roofWing = useMemo(() => prism(6.6, 2.4, 11.2).rotateY(Math.PI / 2), []);
+  const roofPorch = useMemo(() => prism(3.2, 1.0, 11).rotateY(Math.PI / 2), []);
+  useFrame(() => {
+    if (lamp.current) lamp.current.emissiveIntensity = 0.3 + world.current.night * 3;
+  });
+  const wall = <meshStandardMaterial map={sidingTex()} roughness={0.85} />;
+  const trim = "#d9622b";
+  return (
+    <group>
+      {/* lawn, path, kerb */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.04, 4]} receiveShadow>
+        <planeGeometry args={[26, 22]} />
+        <meshStandardMaterial map={grassTex([5, 4])} color="#d8f0b0" roughness={1} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[1.6, 0.06, 9.5]} receiveShadow>
+        <planeGeometry args={[2.2, 11]} />
+        <meshStandardMaterial color="#d6d3cc" roughness={0.9} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[-5.5, 0.06, 13]} receiveShadow>
+        <planeGeometry args={[5, 16]} />
+        <meshStandardMaterial color="#9ca3af" roughness={0.9} />
+      </mesh>
+      {/* foundation */}
+      <mesh position={[0, 0.35, 0]} receiveShadow castShadow>
+        <boxGeometry args={[11.6, 0.7, 8]} />
+        <meshStandardMaterial color="#cfcac0" roughness={1} />
+      </mesh>
+      {/* ground floor (wide) */}
+      <mesh position={[0, 2.4, -0.4]} castShadow receiveShadow>
+        <boxGeometry args={[11, 3.4, 7]} />
+        {wall}
+      </mesh>
+      {/* second floor, front gable on the right */}
+      <mesh position={[1.4, 5.6, -0.6]} castShadow receiveShadow>
+        <boxGeometry args={[7.6, 3, 6.2]} />
+        {wall}
+      </mesh>
+      <mesh geometry={roofMain} position={[1.4, 7.1, -0.6]} castShadow>
+        <meshStandardMaterial map={shingleTex()} roughness={0.8} />
+      </mesh>
+      {/* gable trim boards */}
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[1.4 + sd * 2.05, 8.8, 3.25]} rotation-z={-sd * 0.69}>
+          <boxGeometry args={[5.5, 0.28, 0.2]} />
+          <meshStandardMaterial color={trim} />
+        </mesh>
+      ))}
+      {/* left wing roof over the ground floor */}
+      <mesh geometry={roofWing} position={[-2.6, 4.1, -0.4]} castShadow>
+        <meshStandardMaterial map={shingleTex()} roughness={0.8} />
+      </mesh>
+      {/* porch: deck, columns, roof, rail, steps */}
+      <mesh position={[0, 0.8, 4.1]} receiveShadow castShadow>
+        <boxGeometry args={[11, 0.25, 2.6]} />
+        <meshStandardMaterial map={woodTex()} color="#c98a52" />
+      </mesh>
+      {[-5.1, -1.8, 1.0, 5.1].map((x) => (
+        <mesh key={x} position={[x, 2.25, 5.2]} castShadow>
+          <boxGeometry args={[0.34, 2.9, 0.34]} />
+          <meshStandardMaterial color={trim} />
+        </mesh>
+      ))}
+      <mesh geometry={roofPorch} position={[0, 3.7, 4.4]} castShadow>
+        <meshStandardMaterial map={shingleTex()} roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 3.72, 5.35]}>
+        <boxGeometry args={[11.2, 0.3, 0.25]} />
+        <meshStandardMaterial color={trim} />
+      </mesh>
+      {[-3.5, 3.5].map((x) => (
+        <group key={x}>
+          <mesh position={[x, 1.75, 5.25]}>
+            <boxGeometry args={[3.2, 0.12, 0.12]} />
+            <meshStandardMaterial color={trim} />
+          </mesh>
+          {[-1.2, -0.4, 0.4, 1.2].map((dx) => (
+            <mesh key={dx} position={[x + dx, 1.3, 5.25]}>
+              <boxGeometry args={[0.08, 0.8, 0.08]} />
+              <meshStandardMaterial color={trim} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[-0.4, 0.55 - i * 0.2, 5.6 + i * 0.4]} receiveShadow>
+          <boxGeometry args={[2.4, 0.2, 0.45]} />
+          <meshStandardMaterial color="#f1efe9" />
+        </mesh>
+      ))}
+      {/* front door */}
+      <mesh position={[-0.4, 2.1, 3.15]}>
+        <boxGeometry args={[1.6, 2.5, 0.12]} />
+        <meshStandardMaterial color={trim} />
+      </mesh>
+      <mesh position={[-0.4, 2.05, 3.22]}>
+        <boxGeometry args={[1.2, 2.3, 0.06]} />
+        <meshStandardMaterial color="#f7f5f0" />
+      </mesh>
+      <mesh position={[-0.05, 2.0, 3.27]}>
+        <sphereGeometry args={[0.06, 8, 8]} />
+        <meshStandardMaterial color="#c8a14a" metalness={0.8} roughness={0.3} />
+      </mesh>
+      {/* windows */}
+      <Win world={world} position={[-3.6, 2.4, 3.12]} w={1.6} h={1.5} />
+      <Win world={world} position={[3, 2.4, 3.12]} w={1.6} h={1.5} />
+      <Win world={world} position={[1.4, 5.7, 2.62]} w={1.8} h={1.4} />
+      <Win world={world} position={[1.4, 7.9, 2.65]} w={0.9} h={0.9} />
+      {/* chimney */}
+      <mesh position={[3.6, 8.4, -2]} castShadow>
+        <boxGeometry args={[1, 3.4, 1]} />
+        <meshStandardMaterial color="#9b5a48" roughness={1} />
+      </mesh>
+      <mesh position={[3.6, 10.2, -2]}>
+        <boxGeometry args={[1.25, 0.3, 1.25]} />
+        <meshStandardMaterial color="#7a4436" />
+      </mesh>
+      {/* flower beds + topiary */}
+      {Array.from({ length: 26 }, (_, i) => {
+        const left = i < 13;
+        const x = (left ? -5.2 : 2.2) + (i % 13) * 0.25 + (i % 2) * 0.1;
+        const cols = ["#fb923c", "#f472b6", "#facc15", "#ef4444", "#c084fc"];
+        return (
+          <mesh key={i} position={[x, 0.35 + (i % 3) * 0.05, 6.4 + (i % 2) * 0.35]}>
+            <sphereGeometry args={[0.2, 8, 6]} />
+            <meshStandardMaterial color={cols[i % cols.length]} roughness={0.7} />
+          </mesh>
+        );
+      })}
+      {[-6.6, 6.6].map((x) => (
+        <group key={x} position={[x, 0, 5]}>
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[0.08, 0.1, 1, 6]} />
+            <meshStandardMaterial color="#6b4423" />
+          </mesh>
+          <mesh position={[0, 1.4, 0]} castShadow>
+            <sphereGeometry args={[0.8, 16, 12]} />
+            <meshStandardMaterial color="#3f8f3a" roughness={1} />
+          </mesh>
+        </group>
+      ))}
+      {/* picket fence along the front with a gate gap at the path */}
+      {Array.from({ length: 40 }, (_, i) => {
+        const x = -12 + i * 0.6;
+        if (Math.abs(x - 1.6) < 1.3 || Math.abs(x + 5.5) < 2.6) return null;
+        return (
+          <mesh key={i} position={[x, 0.55, 14.6]} castShadow>
+            <boxGeometry args={[0.14, 1.1, 0.08]} />
+            <meshStandardMaterial color="#f5f1e8" />
+          </mesh>
+        );
+      })}
+      <mesh position={[0, 0.8, 14.6]}>
+        <boxGeometry args={[24, 0.1, 0.06]} />
+        <meshStandardMaterial color="#f5f1e8" />
+      </mesh>
+      {/* street lamp */}
+      <group position={[4.2, 0, 13.6]}>
+        <mesh position={[0, 1.8, 0]}>
+          <cylinderGeometry args={[0.06, 0.09, 3.6, 8]} />
+          <meshStandardMaterial color="#1f2937" metalness={0.6} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 3.8, 0]}>
+          <boxGeometry args={[0.4, 0.5, 0.4]} />
+          <meshStandardMaterial ref={lamp} color="#fff2c6" emissive="#ffcf6e" emissiveIntensity={0.3} toneMapped={false} />
+        </mesh>
+      </group>
+      {/* bikes on the driveway */}
+      <group position={[-6.9, 0.06, 17.4]} rotation-y={-0.75} scale={1.3}>
+        <Motorcycle kind="hunter" world={world} />
+      </group>
+      <group position={[-3.9, 0.06, 18.6]} rotation-y={-0.55} scale={1.3}>
+        <Motorcycle kind="himalayan" world={world} />
+      </group>
+      <Label text="🏡 RAJEEV'S HOME · thanks for the ride!" href="#mailbox" position={[1.4, 11.6, -0.6]} />
+    </group>
+  );
+}
+
+/** Low-poly motorcycles: a retro roadster and an adventure tourer. Front points to +x. */
+function Motorcycle({ kind, world }: { kind: "hunter" | "himalayan"; world: React.MutableRefObject<World> }) {
+  const head = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    if (head.current) head.current.emissiveIntensity = 0.2 + world.current.night * 3;
+  });
+  const adv = kind === "himalayan";
+  const rf = adv ? 0.44 : 0.36;
+  const rr = adv ? 0.4 : 0.36;
+  const wb = adv ? 1.55 : 1.4;
+  const paint = adv ? "#b9a27a" : "#b91c1c";
+  const paint2 = adv ? "#3f3f3f" : "#f3f4f6";
+  const chrome = <meshStandardMaterial color="#d1d5db" metalness={0.9} roughness={0.25} />;
+  const black = <meshStandardMaterial color="#111827" roughness={0.7} />;
+  const wheel = (x: number, r: number) => (
+    <group position={[x, r, 0]}>
+      <mesh>
+        <torusGeometry args={[r - 0.06, adv ? 0.085 : 0.075, 10, 24]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
+      </mesh>
+      <mesh rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[r - 0.13, r - 0.13, 0.05, 20, 1, true]} />
+        {adv ? chrome : black}
+      </mesh>
+      {Array.from({ length: adv ? 10 : 6 }, (_, i) => (
+        <mesh key={i} rotation-z={(i / (adv ? 10 : 6)) * Math.PI}>
+          <boxGeometry args={[(r - 0.12) * 2, adv ? 0.015 : 0.05, 0.02]} />
+          {adv ? chrome : black}
+        </mesh>
+      ))}
+      <mesh rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.07, 0.07, 0.16, 12]} />
+        {chrome}
+      </mesh>
+    </group>
+  );
+  const front = wb / 2;
+  const rear = -wb / 2;
+  const ride = adv ? 0.12 : 0;
+  return (
+    <group rotation-x={0.06}>
+      {wheel(front, rf)}
+      {wheel(rear, rr)}
+      {/* forks */}
+      {[-0.1, 0.1].map((z) => (
+        <mesh key={z} position={[front - 0.12, rf + 0.42 + ride / 2, z]} rotation-z={0.42}>
+          <cylinderGeometry args={[0.035, 0.035, 0.95 + ride, 8]} />
+          {chrome}
+        </mesh>
+      ))}
+      {/* frame spine */}
+      <mesh position={[0, 0.72 + ride, 0]} rotation-z={0.12}>
+        <boxGeometry args={[wb * 0.8, 0.06, 0.06]} />
+        {black}
+      </mesh>
+      {/* swingarm */}
+      <mesh position={[rear / 2, rr + 0.03, 0.08]} rotation-z={-0.08}>
+        <boxGeometry args={[wb / 2, 0.06, 0.04]} />
+        {black}
+      </mesh>
+      {/* engine */}
+      <mesh position={[0.05, 0.48 + ride / 2, 0]} castShadow>
+        <boxGeometry args={[0.46, 0.38, 0.28]} />
+        <meshStandardMaterial color={adv ? "#2b2b2b" : "#3a3a3a"} metalness={0.5} roughness={0.5} />
+      </mesh>
+      <mesh position={[0.08, 0.6 + ride / 2, 0]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.17, 0.17, 0.3, 12]} />
+        <meshStandardMaterial color="#9ca3af" metalness={0.7} roughness={0.35} />
+      </mesh>
+      {/* tank */}
+      <mesh position={[0.18, 0.92 + ride, 0]} scale={adv ? [0.5, 0.25, 0.3] : [0.44, 0.21, 0.24]} castShadow>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshStandardMaterial color={paint} metalness={0.4} roughness={0.3} />
+      </mesh>
+      <mesh position={[0.18, 0.92 + ride, 0]} scale={adv ? [0.32, 0.12, 0.305] : [0.3, 0.07, 0.245]}>
+        <sphereGeometry args={[1, 18, 10]} />
+        <meshStandardMaterial color={paint2} metalness={0.3} roughness={0.35} />
+      </mesh>
+      {/* seat */}
+      <mesh position={[-0.38, 0.92 + ride, 0]} castShadow>
+        <boxGeometry args={[adv ? 0.75 : 0.62, 0.1, 0.26]} />
+        <meshStandardMaterial color={adv ? "#262626" : "#3b2a20"} roughness={0.8} />
+      </mesh>
+      {/* rear fender + tail light */}
+      <mesh position={[rear + 0.05, rr + 0.35, 0]} rotation-z={0.35}>
+        <boxGeometry args={[0.5, 0.04, 0.16]} />
+        <meshStandardMaterial color={adv ? "#262626" : paint} />
+      </mesh>
+      <mesh position={[rear - 0.2, rr + 0.46, 0]}>
+        <boxGeometry args={[0.06, 0.06, 0.12]} />
+        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={0.8} />
+      </mesh>
+      {/* front fender */}
+      <mesh position={[front + (adv ? -0.05 : 0), rf + (adv ? 0.26 : 0.12), 0]} rotation-z={adv ? 0.1 : -0.2}>
+        <boxGeometry args={[0.5, 0.035, 0.16]} />
+        <meshStandardMaterial color={adv ? "#e5e7eb" : paint} />
+      </mesh>
+      {/* exhaust */}
+      <mesh position={[-0.35, 0.36 + (adv ? 0.25 : 0), 0.19]} rotation-z={Math.PI / 2 + (adv ? -0.25 : 0.05)}>
+        <cylinderGeometry args={[0.05, 0.06, 0.8, 10]} />
+        {adv ? black : chrome}
+      </mesh>
+      {/* handlebar + headlight */}
+      <mesh position={[front - 0.32, 1.15 + ride, 0]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.022, 0.022, adv ? 0.8 : 0.68, 8]} />
+        {black}
+      </mesh>
+      <mesh position={[front - 0.12, 1.0 + ride, 0]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.12, 0.1, 0.12, 16]} />
+        {adv ? black : chrome}
+      </mesh>
+      <mesh position={[front - 0.05, 1.0 + ride, 0]} rotation-z={Math.PI / 2}>
+        <circleGeometry args={[0.1, 16]} />
+        <meshStandardMaterial ref={head} color="#fff8d6" emissive="#fff1b0" emissiveIntensity={0.2} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      {adv && (
+        <>
+          {/* windscreen, rack, jerry cans, crash guard */}
+          <mesh position={[front - 0.2, 1.3 + ride, 0]} rotation-z={0.35}>
+            <boxGeometry args={[0.03, 0.45, 0.32]} />
+            <meshStandardMaterial color="#a5d8ff" transparent opacity={0.45} roughness={0.05} />
+          </mesh>
+          {[-0.2, 0.2].map((z) => (
+            <mesh key={z} position={[0.3, 0.8 + ride, z]}>
+              <boxGeometry args={[0.18, 0.26, 0.06]} />
+              <meshStandardMaterial color="#2d2d2d" />
+            </mesh>
+          ))}
+          {[-0.27, 0.27].map((z) => (
+            <mesh key={z} position={[-0.55, 0.75 + ride, z]}>
+              <boxGeometry args={[0.42, 0.32, 0.1]} />
+              <meshStandardMaterial color="#2a2a2a" roughness={0.6} />
+            </mesh>
+          ))}
+          <mesh position={[0.12, 0.5, 0]} rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.3, 0.02, 6, 16, Math.PI]} />
+            {black}
+          </mesh>
+        </>
+      )}
+      {/* side stand */}
+      <mesh position={[-0.05, 0.18, 0.16]} rotation-x={-0.5}>
+        <cylinderGeometry args={[0.015, 0.015, 0.4, 6]} />
+        {black}
+      </mesh>
+      <Html position={[0, 1.8 + ride, 0]} center distanceFactor={7} zIndexRange={[10, 0]} className="tag3d">
+        {adv ? "🏔️ HIMALAYAN" : "🏍️ HUNTER 350"}
+      </Html>
+    </group>
+  );
+}
+
+/* ================================================================== */
 /* The driver's view: hood + steering wheel fixed to the camera        */
 /* ================================================================== */
 function DriverCab({ drive }: { drive: React.MutableRefObject<Drive> }) {
@@ -2213,6 +2910,9 @@ function useScrollDrive(drive: React.MutableRefObject<Drive>, enabled: boolean) 
         anchors.push([top + Math.max(el.offsetHeight - vh * 0.6, vh * 0.2), s.z + 14]); // passing the scenery
       });
       anchors.sort((a, b) => a[0] - b[0]);
+      // final stretch: drive up to the home after the mailbox
+      const maxY = document.documentElement.scrollHeight - vh;
+      anchors.push([maxY, ROAD_END - 4]);
       // keep z monotonic
       for (let i = 1; i < anchors.length; i++) anchors[i][1] = Math.max(anchors[i][1], anchors[i - 1][1]);
       update();
@@ -2232,16 +2932,15 @@ function useScrollDrive(drive: React.MutableRefObject<Drive>, enabled: boolean) 
           }
         }
       }
-      const maxY = document.documentElement.scrollHeight - window.innerHeight;
-      if (y >= maxY - 4) z = Math.max(z, ROAD_END - 14);
       drive.current.targetZ = z;
       const hud = document.getElementById("drive-hud");
       if (hud) {
         const next = STATIONS.find((s) => s.z + 10 > z) ?? STATIONS[STATIONS.length - 1];
         const meters = Math.max(0, Math.round((next.z - z) * 2));
         hud.dataset.show = drive.current.targetBlend > 0.9 ? "1" : "0";
-        hud.querySelector("b")!.textContent = meters < 12 ? `Arrived: ${next.sub}` : `Next stop: ${next.sub}`;
-        hud.querySelector("i")!.textContent = meters < 12 ? "🅿️" : `${meters} m`;
+        const home = z > ROAD_END - 20;
+        hud.querySelector("b")!.textContent = home ? "Welcome to Rajeev's home" : meters < 12 ? `Arrived: ${next.sub}` : `Next stop: ${next.sub}`;
+        hud.querySelector("i")!.textContent = home ? "🏡" : meters < 12 ? "🅿️" : `${meters} m`;
         hud.querySelector("small")!.textContent = `odometer ${(Math.max(0, z - ROAD_START) * 2 / 1000).toFixed(2)} km`;
       }
       const pop = document.getElementById("journey-pop");
@@ -2289,6 +2988,7 @@ function Scene({ theme, drive }: { theme: "day" | "night"; drive: React.MutableR
       <Mountains world={world} />
       <Road />
       <Verge />
+      <Forest world={world} />
       <Birds />
       <RoadsideNetwork />
       <Stations world={world} />

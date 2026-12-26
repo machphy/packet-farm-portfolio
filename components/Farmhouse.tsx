@@ -48,6 +48,9 @@ export default function Farmhouse() {
             ))}
           </div>
           <div className="char-links">
+            <a href="/Rajeev_Sharma_Resume.pdf" target="_blank" rel="noopener" className="btn-game" download>
+              📄 Download resume
+            </a>
             <a href={profile.links.github} target="_blank" rel="noopener noreferrer" className="btn-game ghost">
               GitHub
             </a>

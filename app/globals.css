@@ -778,7 +778,7 @@ html.three-world .scene { pointer-events: none; background: transparent; }
 html.three-world .scene .dialog, html.three-world .scene a, html.three-world .scene button { pointer-events: auto; }
 html.three-world .farmlife { display: none; }
 html.three-world .zone { background: none; margin-bottom: 75vh; }
-html.three-world .zone:last-child { margin-bottom: 30vh; }
+html.three-world .zone:last-child { margin-bottom: 115vh; }
 html.three-world #seasons { margin-bottom: 160vh; }
 html.three-world .zone > .zone-sub {
   display: inline-block; max-width: 760px; padding: 10px 14px; border-radius: 10px;
@@ -951,3 +951,4 @@ html.three-world .season-grid .card { padding: 18px 20px; }
 html.three-world .season-grid .card h3 { font-size: 18px; }
 html.three-world .season-grid .card li { font-size: 14px; line-height: 1.5; }
 html.three-world .season-grid .card li + li { margin-top: 6px; }
+.hud-nav a.hud-resume { background: linear-gradient(#fbbf24, #f59e0b); color: #3b2306; border-radius: 10px; font-weight: 700; box-shadow: 0 3px 0 #7c4a12; }

@@ -66,6 +66,9 @@ export default function HUD({ repoCount, stars, base = "" }: { repoCount: number
             <span aria-hidden>{n.icon}</span> {n.label}
           </a>
         ))}
+        <a href="/Rajeev_Sharma_Resume.pdf" target="_blank" rel="noopener" className="hud-resume" onClick={() => setOpen(false)}>
+          <span aria-hidden>📄</span> Resume
+        </a>
       </nav>
 
       <div className="hud-actions">

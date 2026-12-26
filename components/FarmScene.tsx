@@ -407,6 +407,9 @@ export default function FarmScene() {
             <a className="btn-game ghost" href="#mailbox">
               ✉ Send message
             </a>
+            <a className="btn-game ghost" href="/Rajeev_Sharma_Resume.pdf" target="_blank" rel="noopener">
+              📄 Resume
+            </a>
           </div>
         </div>
       </div>
